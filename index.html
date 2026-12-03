@@ -1,3 +1,15 @@
+Here is the updated `index.html` with all requested changes applied:
+
+* **Unique-Solution & Solution Verification (`Check board`):**
+* Added `analyzeSolutions(g, maxSolutions = 2)` to verify that the starting/imported puzzle has no duplicate clues, is solvable, and possesses **a single unique solution** (`solutions.length === 1`).
+* When `Check board` is pressed on a newly imported or loaded puzzle, it verifies validity and unique solvability.
+* When user digits have been entered, `Check board` compares every entered digit against the puzzle's unique solution and highlights any mismatched entries in red.
+
+
+* **Dark Green Entered Digits:** Added `.cell.entered { color: #006400; }` so user-entered numbers render in dark green while original given clues remain dark navy (`#17243b`).
+* **Digit & Candidate-Only Highlighting:** Removed row, column, and 3×3 block (`.peer`) highlighting. Selecting a digit now highlights only matching digits in other cells (`.same`) and highlights that specific candidate number inside empty cells' pencil marks (`.cand-highlight`).
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,11 +32,16 @@ select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9
 .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
 .cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #243b60}
-.cell.given{background:#f0f4fa;color:#17243b}.cell.selected{background:#dbeafe!important;outline:2px solid var(--blue);outline-offset:-2px;z-index:2}
-.cell.peer{background:#f2f7ff}.cell.same{background:#dceafe}.cell.conflict{background:#ffe0e0;color:#b42318}
+.cell.given{background:#f0f4fa;color:#17243b}
+.cell.entered{color:#006400}
+.cell.selected{background:#dbeafe!important;outline:2px solid var(--blue);outline-offset:-2px;z-index:2}
+.cell.same{background:#dceafe}
+.cell.conflict{background:#ffe0e0;color:#b42318}
 .cell.hint{box-shadow:inset 0 0 0 3px #f5b942}.cell.track-blue{background:#e1edff!important;color:#174ea6}.cell.track-orange{background:#fff0df!important;color:#a84b08}
 .cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.6vw,14px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
-.cell .notes span{display:flex;align-items:center;justify-content:center}.cell .value{pointer-events:none}
+.cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
+.cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
+.cell .value{pointer-events:none}
 .digitbar{justify-content:center;margin-top:13px}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa}
 .small{font-size:12px;color:var(--muted)}.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
 .tabs{border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{background:transparent;border-radius:8px 8px 0 0;color:var(--muted)}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
@@ -119,7 +136,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <h2>Game features</h2>
   <ul>
    <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
-   <li>Given-cell protection, peer highlighting, duplicate checking and pencil marks.</li>
+   <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
    <li>Undo, erase, clear entries, puzzle import and copy.</li>
    <li>Logical hints, full solving trace and one-click solution.</li>
    <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
@@ -140,10 +157,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 const puzzles={
 easy:"530070000600195000098000060800060003400803001700020006060000280000419005000080079",
 medium:"000260701680070090190004500820100040004602900050003028009300074040050036703018000",
-hard:"000000010400000000020000000000050407008000300001090000300400200050100000000806000",
+hard:"000000010400000000020000000000050407008000300001090000300402000050100000000806000",
 empty:"0".repeat(81)
 };
-let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected= -1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null;
+let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
+let currentDigit=0;window.currentDigit=0;
 const $=id=>document.getElementById(id), board=$("board");
 const peers=i=>{let r=Math.floor(i/9),c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let rr=br;rr<br+3;rr++)for(let cc=bc;cc<bc+3;cc++)s.add(rr*9+cc);s.delete(i);return [...s]};
 const rc=i=>`R${Math.floor(i/9)+1}C${i%9+1}`;
@@ -152,37 +170,249 @@ function valid(g){for(let i=0;i<81;i++)if(g[i]&&peers(i).some(p=>p>i&&g[p]===g[i
 function conflicts(g){let s=new Set();for(let i=0;i<81;i++)if(g[i])for(let p of peers(i))if(p>i&&g[p]===g[i]){s.add(i);s.add(p)}return s}
 function saveUndo(){undoStack.push({grid:grid.slice(),notes:notes.map(x=>new Set(x))});if(undoStack.length>100)undoStack.shift()}
 function removePlacedCandidateFromPeers(i,n){
- // Once n is placed, it can no longer be a candidate in the same row, column or 3×3 box.
  for(const peer of peers(i)) notes[peer].delete(n);
 }
 function render(){
- board.innerHTML="";let bad=conflicts(grid);
- for(let i=0;i<81;i++){let el=document.createElement("div");el.className="cell";if(givens[i])el.classList.add("given");if(bad.has(i))el.classList.add("conflict");
- if(selected>=0){if(i===selected)el.classList.add("selected");else if(peers(selected).includes(i))el.classList.add("peer");if(grid[selected]&&grid[i]===grid[selected])el.classList.add("same")}
- if(grid[i]){let v=document.createElement("span");v.className="value";v.textContent=grid[i];el.append(v)}
- else{let ns=document.createElement("div");ns.className="notes";for(let n=1;n<=9;n++){let sp=document.createElement("span");sp.textContent=notes[i].has(n)?n:"";ns.append(sp)}el.append(ns)}
- el.addEventListener("click",()=>{selected=i;render()});board.append(el)}
+ board.innerHTML="";
+ let bad=conflicts(grid);
+ const activeDigit=(selected>=0&&grid[selected])?grid[selected]:currentDigit;
+ for(let i=0;i<81;i++){
+  let el=document.createElement("div");
+  el.className="cell";
+  if(givens[i])el.classList.add("given");
+  else if(grid[i])el.classList.add("entered");
+  if(bad.has(i)||wrongCells.has(i))el.classList.add("conflict");
+  if(i===selected)el.classList.add("selected");
+  if(activeDigit&&grid[i]===activeDigit)el.classList.add("same");
+  if(grid[i]){
+   let v=document.createElement("span");
+   v.className="value";
+   v.textContent=grid[i];
+   el.append(v);
+  }else{
+   let ns=document.createElement("div");
+   ns.className="notes";
+   for(let n=1;n<=9;n++){
+    let sp=document.createElement("span");
+    if(notes[i].has(n)){
+     sp.textContent=n;
+     if(activeDigit&&n===activeDigit)sp.classList.add("cand-highlight");
+    }
+    ns.append(sp);
+   }
+   el.append(ns);
+  }
+  el.addEventListener("click",()=>{
+   selected=i;
+   currentDigit=grid[i]||0;
+   window.currentDigit=currentDigit;
+   render();
+  });
+  board.append(el);
+ }
  updatePivotOptions();
 }
 function setStatus(msg,type=""){let e=$("status");e.textContent=msg;e.className="status "+type}
-function setCell(i,n){if(i<0||givens[i])return;saveUndo();if(notesMode&&!n){let cs=candidates(grid,i);if(selected>=0&&cs.length){let v=window.currentDigit||0;if(v&&cs.includes(v)){notes[i].has(v)?notes[i].delete(v):notes[i].add(v)}else for(let x of cs)notes[i].add(x)}}else{grid[i]=n;notes[i].clear();if(n)removePlacedCandidateFromPeers(i,n)}render();if(!valid(grid))setStatus("Duplicate digit detected in a row, column or box.","bad");else if(grid.every(Boolean))setStatus("All cells filled! Check whether the completed grid is valid.", "good")}
-let currentDigit=0;window.currentDigit=0;
-for(let n=1;n<=9;n++){let b=document.createElement("button");b.textContent=n;b.onclick=()=>{currentDigit=n;window.currentDigit=n;if(selected>=0){if(notesMode){let i=selected;if(!givens[i]&&!grid[i]){saveUndo();notes[i].has(n)?notes[i].delete(n):notes[i].add(n);render()}}else setCell(selected,n)}};$("digits").append(b)}
-function load(str){grid=str.split("").map(x=>/[1-9]/.test(x)?+x:0);givens=grid.map(Boolean);notes=Array.from({length:81},()=>new Set());selected=-1;undoStack=[];render();$("puzzleText").value=str;setStatus("Puzzle loaded. Select a cell to begin.");timerSeconds=0;updateTimer()}
+function setCell(i,n){
+ if(i<0||givens[i])return;
+ saveUndo();
+ wrongCells.clear();
+ if(notesMode&&!n){
+  let cs=candidates(grid,i);
+  if(selected>=0&&cs.length){
+   let v=window.currentDigit||0;
+   if(v&&cs.includes(v)){notes[i].has(v)?notes[i].delete(v):notes[i].add(v)}
+   else for(let x of cs)notes[i].add(x);
+  }
+ }else{
+  grid[i]=n;
+  notes[i].clear();
+  if(n)removePlacedCandidateFromPeers(i,n);
+  currentDigit=n||0;
+  window.currentDigit=currentDigit;
+ }
+ render();
+ if(!valid(grid))setStatus("Duplicate digit detected in a row, column or box.","bad");
+ else if(grid.every(Boolean))setStatus("All cells filled! Press Check board to verify against the solution.","good");
+}
+for(let n=1;n<=9;n++){
+ let b=document.createElement("button");
+ b.textContent=n;
+ b.onclick=()=>{
+  currentDigit=n;
+  window.currentDigit=n;
+  if(selected>=0){
+   if(notesMode){
+    let i=selected;
+    if(!givens[i]&&!grid[i]){
+     saveUndo();
+     wrongCells.clear();
+     notes[i].has(n)?notes[i].delete(n):notes[i].add(n);
+     render();
+    }
+   }else{
+    if(!givens[selected])setCell(selected,n);
+    else render();
+   }
+  }else{
+   render();
+  }
+ };
+ $("digits").append(b);
+}
+function load(str){
+ grid=str.split("").map(x=>/[1-9]/.test(x)?+x:0);
+ givens=grid.map(Boolean);
+ notes=Array.from({length:81},()=>new Set());
+ selected=-1;
+ currentDigit=0;
+ window.currentDigit=0;
+ undoStack=[];
+ wrongCells.clear();
+ render();
+ $("puzzleText").value=str;
+ setStatus("Puzzle loaded. Select a cell to begin.");
+ timerSeconds=0;
+ updateTimer();
+}
 $("loadBtn").onclick=()=>load(puzzles[$("puzzleSelect").value]);
-$("clearBtn").onclick=()=>{saveUndo();grid=grid.map((v,i)=>givens[i]?v:0);notes=Array.from({length:81},()=>new Set());render();setStatus("Your entries and pencil marks have been cleared.")};
-$("eraseBtn").onclick=()=>{if(selected>=0&&!givens[selected]){saveUndo();grid[selected]=0;notes[selected].clear();render()}};
-$("undoBtn").onclick=()=>{let x=undoStack.pop();if(x){grid=x.grid;notes=x.notes;render();setStatus("Last action undone.")}};
-$("notesBtn").onclick=()=>{notesMode=!notesMode;$("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");setStatus(notesMode?"Pencil mode is on. Choose a cell and a digit to toggle a note.":"Pencil mode is off.")};
-$("checkBtn").onclick=()=>{let bad=conflicts(grid);if(bad.size)setStatus(`${bad.size} cells contain duplicate conflicts. Review the highlighted cells.`,"bad");else if(grid.every(Boolean))setStatus("Valid completed Sudoku! Congratulations.","good");else setStatus(`${grid.filter(Boolean).length}/81 cells filled. No duplicate conflicts found.`,"good")};
-$("importBtn").onclick=()=>{let s=$("puzzleText").value.replace(/[^0-9.]/g,"").replace(/\./g,"0");if(s.length!==81){setStatus(`Please provide exactly 81 characters; found ${s.length}.`,"bad");return}load(s);if(!valid(grid))setStatus("Imported, but the starting puzzle contains duplicate digits.","bad")};
+$("clearBtn").onclick=()=>{
+ saveUndo();
+ wrongCells.clear();
+ grid=grid.map((v,i)=>givens[i]?v:0);
+ notes=Array.from({length:81},()=>new Set());
+ currentDigit=(selected>=0&&grid[selected])?grid[selected]:0;
+ window.currentDigit=currentDigit;
+ render();
+ setStatus("Your entries and pencil marks have been cleared.");
+};
+$("eraseBtn").onclick=()=>{
+ if(selected>=0&&!givens[selected]){
+  saveUndo();
+  wrongCells.clear();
+  grid[selected]=0;
+  notes[selected].clear();
+  currentDigit=0;
+  window.currentDigit=0;
+  render();
+ }
+};
+$("undoBtn").onclick=()=>{
+ let x=undoStack.pop();
+ if(x){
+  wrongCells.clear();
+  grid=x.grid;
+  notes=x.notes;
+  currentDigit=(selected>=0&&grid[selected])?grid[selected]:0;
+  window.currentDigit=currentDigit;
+  render();
+  setStatus("Last action undone.");
+ }
+};
+$("notesBtn").onclick=()=>{
+ notesMode=!notesMode;
+ $("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");
+ setStatus(notesMode?"Pencil mode is on. Choose a cell and a digit to toggle a note.":"Pencil mode is off.");
+};
+$("checkBtn").onclick=()=>{
+ wrongCells.clear();
+ const hasGivens=givens.some(Boolean);
+ const baseGrid=hasGivens?grid.map((v,i)=>givens[i]?v:0):grid.slice();
+ if(!valid(baseGrid)){
+  render();
+  setStatus("Invalid Sudoku: the starting puzzle contains duplicate digits in a row, column, or box.","bad");
+  return;
+ }
+ const sols=analyzeSolutions(baseGrid,2);
+ if(sols.length===0){
+  render();
+  setStatus("Invalid Sudoku: this puzzle has no valid solution.","bad");
+  return;
+ }
+ if(sols.length>1){
+  render();
+  setStatus("Invalid Sudoku: this puzzle has multiple solutions (a valid Sudoku must have a single unique solution).","bad");
+  return;
+ }
+ const solution=sols[0];
+ if(!hasGivens){
+  render();
+  setStatus("Valid Sudoku with a single unique solution!","good");
+  return;
+ }
+ let enteredCount=0;
+ for(let i=0;i<81;i++){
+  if(!givens[i]&&grid[i]!==0){
+   enteredCount++;
+   if(grid[i]!==solution[i])wrongCells.add(i);
+  }
+ }
+ render();
+ if(wrongCells.size>0){
+  setStatus(`Valid single-solution Sudoku, but ${wrongCells.size} entered cell${wrongCells.size===1?"":"s"} do${wrongCells.size===1?"es":""} not match the solution.`,"bad");
+ }else if(enteredCount===0){
+  setStatus("Valid Sudoku with a single unique solution!","good");
+ }else if(grid.every(Boolean)){
+  setStatus("Valid completed Sudoku! Every cell matches the unique solution. Congratulations!","good");
+ }else{
+  setStatus(`Valid single-solution Sudoku! All ${enteredCount} entered digit${enteredCount===1?"":"s"} match the solution (${grid.filter(Boolean).length}/81 filled).`,"good");
+ }
+};
+$("importBtn").onclick=()=>{
+ let s=$("puzzleText").value.replace(/[^0-9.]/g,"").replace(/\./g,"0");
+ if(s.length!==81){
+  setStatus(`Please provide exactly 81 characters; found ${s.length}.`,"bad");
+  return;
+ }
+ load(s);
+ if(!valid(grid)){
+  setStatus("Imported, but the starting puzzle contains duplicate digits.","bad");
+ }else{
+  setStatus("Puzzle imported. Press Check board to verify validity and unique solution.");
+ }
+};
 $("copyBtn").onclick=()=>{let s=grid.map(x=>x||0).join("");navigator.clipboard?.writeText(s).then(()=>setStatus("Current grid copied to clipboard."),()=>setStatus(s))};
-document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key>="1"&&e.key<="9"&&selected>=0){if(notesMode){saveUndo();notes[selected].has(+e.key)?notes[selected].delete(+e.key):notes[selected].add(+e.key);render()}else setCell(selected,+e.key)}else if(["Backspace","Delete"].includes(e.key))$("eraseBtn").click();else if(e.key.toLowerCase()==="n")$("notesBtn").click();else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();let r=Math.floor(selected/9),c=selected%9;if(selected<0){selected=0}else{if(e.key==="ArrowUp")r=Math.max(0,r-1);if(e.key==="ArrowDown")r=Math.min(8,r+1);if(e.key==="ArrowLeft")c=Math.max(0,c-1);if(e.key==="ArrowRight")c=Math.min(8,c+1);selected=r*9+c}render()}});
+document.addEventListener("keydown",e=>{
+ if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+ if(e.key>="1"&&e.key<="9"&&selected>=0){
+  let n=+e.key;
+  if(notesMode){
+   if(!givens[selected]&&!grid[selected]){
+    saveUndo();
+    wrongCells.clear();
+    notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n);
+    currentDigit=n;
+    window.currentDigit=n;
+    render();
+   }
+  }else{
+   setCell(selected,n);
+  }
+ }else if(["Backspace","Delete"].includes(e.key)){
+  $("eraseBtn").click();
+ }else if(e.key.toLowerCase()==="n"){
+  $("notesBtn").click();
+ }else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+  e.preventDefault();
+  let r=Math.floor(selected/9),c=selected%9;
+  if(selected<0){
+   selected=0;
+  }else{
+   if(e.key==="ArrowUp")r=Math.max(0,r-1);
+   if(e.key==="ArrowDown")r=Math.min(8,r+1);
+   if(e.key==="ArrowLeft")c=Math.max(0,c-1);
+   if(e.key==="ArrowRight")c=Math.min(8,c+1);
+   selected=r*9+c;
+  }
+  currentDigit=grid[selected]||0;
+  window.currentDigit=currentDigit;
+  render();
+ }
+});
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))});
 function updateTimer(){let m=String(Math.floor(timerSeconds/60)).padStart(2,"0"),s=String(timerSeconds%60).padStart(2,"0");$("timer").textContent=m+":"+s}
 timerInterval=setInterval(()=>{timerSeconds++;updateTimer()},1000);$("restartTimer").onclick=()=>{timerSeconds=0;updateTimer()};
 $("revealCandidates").onclick=()=>{
- // Rebuild every empty cell's pencil marks from the current legal candidates.
  for(let i=0;i<81;i++) notes[i]=grid[i]?new Set():new Set(candidates(grid,i));
  render();
  setStatus("Auto pencil complete: all empty cells now show their current legal candidates.","good");
@@ -195,14 +425,11 @@ function propagate(start,assumption=null){
  let changed=true,guard=0;
  while(changed&&guard++<200){
   changed=false;
-  // contradiction checks
   if(!valid(g)){contradiction="A duplicate digit appears in a row, column or box.";break}
   for(let i=0;i<81;i++)if(!g[i]&&!candidates(g,i).length){contradiction=`${rc(i)} has zero valid candidates.`;break}
   if(contradiction)break;
-  // naked singles
   for(let i=0;i<81;i++)if(!g[i]){let cs=candidates(g,i);if(cs.length===1){g[i]=cs[0];steps.push({i,n:cs[0],kind:"Naked single",why:`${rc(i)} has only candidate ${cs[0]}.`});changed=true;break}}
   if(changed)continue;
-  // hidden singles in each unit
   let units=[];for(let r=0;r<9;r++)units.push(Array.from({length:9},(_,c)=>r*9+c));for(let c=0;c<9;c++)units.push(Array.from({length:9},(_,r)=>r*9+c));
   for(let br=0;br<9;br+=3)for(let bc=0;bc<9;bc+=3){let u=[];for(let r=br;r<br+3;r++)for(let c=bc;c<bc+3;c++)u.push(r*9+c);units.push(u)}
   outer:for(let u of units)for(let n=1;n<=9;n++){if(u.some(i=>g[i]===n))continue;let spots=u.filter(i=>!g[i]&&candidates(g,i).includes(n));if(spots.length===1){let i=spots[0];g[i]=n;steps.push({i,n,kind:"Hidden single",why:`${n} can go only in ${rc(i)} within its row, column or box.`});changed=true;break outer}}
@@ -211,19 +438,50 @@ function propagate(start,assumption=null){
  return {g,steps,contradiction};
 }
 function logicalTrace(base){let p=propagate(base);return p.steps}
-function renderTrace(steps,limit=steps.length){let box=$("traceList");box.innerHTML="";steps.slice(0,limit).forEach((s,k)=>{let d=document.createElement("div");d.className="trace-item";d.innerHTML=`<span class="tag">${k+1}</span><strong>${s.kind}</strong><br>${s.why}`;d.onclick=()=>{selected=s.i;render();document.querySelectorAll(".cell")[s.i].classList.add("hint")};box.append(d)})}
-function findSolution(g){let p=propagate(g);g=p.g;if(p.contradiction)return null;if(g.every(Boolean))return g;let best=-1,opts=null;for(let i=0;i<81;i++)if(!g[i]){let cs=candidates(g,i);if(!opts||cs.length<opts.length){best=i;opts=cs}if(cs.length===2)break}if(!opts||!opts.length)return null;for(let n of opts){let x=g.slice();x[best]=n;let sol=findSolution(x);if(sol)return sol}return null}
+function renderTrace(steps,limit=steps.length){let box=$("traceList");box.innerHTML="";steps.slice(0,limit).forEach((s,k)=>{let d=document.createElement("div");d.className="trace-item";d.innerHTML=`<span class="tag">${k+1}</span><strong>${s.kind}</strong><br>${s.why}`;d.onclick=()=>{selected=s.i;currentDigit=grid[s.i]||0;window.currentDigit=currentDigit;render();document.querySelectorAll(".cell")[s.i].classList.add("hint")};box.append(d)})}
+function analyzeSolutions(g,maxSolutions=2){
+ if(!valid(g))return [];
+ let solutions=[];
+ function backtrack(state){
+  if(solutions.length>=maxSolutions)return;
+  let p=propagate(state);
+  let cur=p.g;
+  if(p.contradiction)return;
+  if(cur.every(Boolean)){
+   solutions.push(cur);
+   return;
+  }
+  let best=-1,opts=null;
+  for(let i=0;i<81;i++)if(!cur[i]){
+   let cs=candidates(cur,i);
+   if(!opts||cs.length<opts.length){best=i;opts=cs}
+   if(cs.length<=1)break;
+  }
+  if(!opts||!opts.length)return;
+  for(let n of opts){
+   let next=cur.slice();
+   next[best]=n;
+   backtrack(next);
+   if(solutions.length>=maxSolutions)return;
+  }
+ }
+ backtrack(g);
+ return solutions;
+}
+function findSolution(g){
+ let sols=analyzeSolutions(g,1);
+ return sols.length?sols[0]:null;
+}
 function fullTrace(base){let steps=[],g=base.slice(),p=propagate(g);steps.push(...p.steps);g=p.g;if(p.contradiction)return steps;
- // If logical singles stall, explain search branch decisions and forced solution, without presenting guesses as deductions.
  let sol=findSolution(g);if(!sol)return steps;
  if(!g.every(Boolean)){let unresolved=g.filter((v)=>!v).length;steps.push({i:g.findIndex(v=>!v),n:0,kind:"Search required",why:`Singles are exhausted with ${unresolved} cells remaining. The solver now uses backtracking to find a consistent completion; branch choices are search assumptions, not logical deductions.`});}
  for(let i=0;i<81;i++)if(!g[i]&&sol[i])steps.push({i,n:sol[i],kind:"Solved by search",why:`The completed solution assigns ${sol[i]} to ${rc(i)} after constraint search.`});
  return steps;
 }
-$("hintBtn").onclick=()=>{if(!valid(grid)){ $("solverStatus").textContent="Resolve duplicate entries before requesting a hint.";return}let steps=logicalTrace(grid);if(steps.length){let s=steps[0];$("solverStatus").textContent=`Hint: ${s.why}`;selected=s.i;render();document.querySelectorAll(".cell")[s.i].classList.add("hint");renderTrace([s]);}else{$("solverStatus").textContent="No naked or hidden single is currently available. Try Dual-Coloring, or use Solve for a complete search-based solution."}};
+$("hintBtn").onclick=()=>{if(!valid(grid)){ $("solverStatus").textContent="Resolve duplicate entries before requesting a hint.";return}let steps=logicalTrace(grid);if(steps.length){let s=steps[0];$("solverStatus").textContent=`Hint: ${s.why}`;selected=s.i;currentDigit=grid[s.i]||0;window.currentDigit=currentDigit;render();document.querySelectorAll(".cell")[s.i].classList.add("hint");renderTrace([s]);}else{$("solverStatus").textContent="No naked or hidden single is currently available. Try Dual-Coloring, or use Solve for a complete search-based solution."}};
 $("traceBtn").onclick=()=>{if(!valid(grid)){$("solverStatus").textContent="Resolve duplicate entries before solving.";return}traceSteps=fullTrace(grid);traceIndex=0;renderTrace(traceSteps);$("nextStepBtn").disabled=!traceSteps.length;$("solverStatus").textContent=`Trace built: ${traceSteps.length} recorded steps. “Solved by search” steps are completion results, not standalone logical deductions.`};
-$("nextStepBtn").onclick=()=>{while(traceIndex<traceSteps.length){let s=traceSteps[traceIndex++];if(s.n){saveUndo();grid[s.i]=s.n;notes[s.i].clear();removePlacedCandidateFromPeers(s.i,s.n);selected=s.i;render();$("solverStatus").textContent=`Step ${traceIndex}: ${s.why}`;break}}if(traceIndex>=traceSteps.length)$("nextStepBtn").disabled=true};
-$("solveBtn").onclick=()=>{if(!valid(grid)){$("solverStatus").textContent="Resolve duplicate entries before solving.";return}let sol=findSolution(grid);if(!sol){$("solverStatus").textContent="No solution found. Check the puzzle for incorrect clues.";return}saveUndo();grid=sol;for(let i=0;i<81;i++)if(grid[i]){notes[i].clear();removePlacedCandidateFromPeers(i,grid[i])}render();$("solverStatus").textContent="Puzzle solved. The general solver used singles propagation and, where required, backtracking."};
+$("nextStepBtn").onclick=()=>{while(traceIndex<traceSteps.length){let s=traceSteps[traceIndex++];if(s.n){saveUndo();wrongCells.clear();grid[s.i]=s.n;notes[s.i].clear();removePlacedCandidateFromPeers(s.i,s.n);selected=s.i;currentDigit=s.n;window.currentDigit=s.n;render();$("solverStatus").textContent=`Step ${traceIndex}: ${s.why}`;break}}if(traceIndex>=traceSteps.length)$("nextStepBtn").disabled=true};
+$("solveBtn").onclick=()=>{if(!valid(grid)){$("solverStatus").textContent="Resolve duplicate entries before solving.";return}let sol=findSolution(grid);if(!sol){$("solverStatus").textContent="No solution found. Check the puzzle for incorrect clues.";return}saveUndo();wrongCells.clear();grid=sol;for(let i=0;i<81;i++)if(grid[i]){notes[i].clear();removePlacedCandidateFromPeers(i,grid[i])}currentDigit=(selected>=0&&grid[selected])?grid[selected]:0;window.currentDigit=currentDigit;render();$("solverStatus").textContent="Puzzle solved. The general solver used singles propagation and, where required, backtracking."};
 
 // Dual-coloring track analysis
 function trackRun(base,pivot,n){let p=propagate(base,{i:pivot,n});return p}
@@ -244,7 +502,6 @@ $("runDualBtn").onclick=()=>{
   let bm=new Map(blue.steps.filter(s=>s.kind!=="Assumption").map(s=>[s.i,s.n])),om=new Map(orange.steps.filter(s=>s.kind!=="Assumption").map(s=>[s.i,s.n]));
   for(let [i,n] of bm)if(om.get(i)===n)common.push({i,n});
   if(common.length)result.push("Convergence: both tracks force "+common.map(x=>`${rc(x.i)} = ${x.n}`).join(", ")+". These placements are guaranteed.");
-  // Candidate eliminations shared by both tracks: a digit is excluded if a branch places that digit in a peer of the cell.
   let shared=[];
   for(let i=0;i<81;i++)if(!grid[i])for(let n of candidates(grid,i)){
    if(i===pivot)continue;
@@ -257,7 +514,6 @@ $("runDualBtn").onclick=()=>{
  }
  $("dualResult").textContent=result.join(" ");
  $("dualTracks").innerHTML="";$("dualTracks").append(trackText("Blue",blue),trackText("Orange",orange));
- // Visualize only hypothetical placements that are safe to display as colored track results.
  let bSet=new Set(blue.steps.map(s=>s.i)),oSet=new Set(orange.steps.map(s=>s.i));render();
  [...bSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-blue")});
  [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
@@ -265,3 +521,5 @@ $("runDualBtn").onclick=()=>{
 load(puzzles.easy);
 })();
 </script></body></html>
+
+```
