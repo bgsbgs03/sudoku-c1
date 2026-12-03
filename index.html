@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sudoku Studio — Play, Learn & Solve</title>
+<style>
+:root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(18px,calc((100% - 1180px)/2));}
+header h1{margin:0;font-size:clamp(23px,4vw,32px)}header p{margin:5px 0 0;color:#dce8fa}
+main{width:100%;max-width:1180px;margin:20px auto;padding:0 16px 40px}.layout{display:grid;grid-template-columns:minmax(0, minmax(300px,570px)) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
+.panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
+button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.controls select{flex:1;min-width:130px}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:570px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
+.cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
+.cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #243b60}
+.cell.given{background:#f0f4fa;color:#17243b}.cell.selected{background:#dbeafe!important;outline:2px solid var(--blue);outline-offset:-2px;z-index:2}
+.cell.peer{background:#f2f7ff}.cell.same{background:#dceafe}.cell.conflict{background:#ffe0e0;color:#b42318}
+.cell.hint{box-shadow:inset 0 0 0 3px #f5b942}.cell.track-blue{background:#e1edff!important;color:#174ea6}.cell.track-orange{background:#fff0df!important;color:#a84b08}
+.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.6vw,14px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
+.cell .notes span{display:flex;align-items:center;justify-content:center}.cell .value{pointer-events:none}
+.digitbar{justify-content:center;margin-top:13px}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa}
+.small{font-size:12px;color:var(--muted)}.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
+.tabs{border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{background:transparent;border-radius:8px 8px 0 0;color:var(--muted)}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
+.tabpane{display:none}.tabpane.active{display:block}.trace{max-height:390px;overflow:auto;padding-right:4px}
+.trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
+.trackbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.trackbox.blue{border-left:5px solid var(--blue)}.trackbox.orange{border-left:5px solid var(--orange)}
+.trackbox h3{margin:0 0 6px;font-size:15px}.trackbox.blue h3{color:var(--blue)}.trackbox.orange h3{color:var(--orange)}
+.rowline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical}
+label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
+.info{background:#f5f8fd;border-radius:10px;padding:11px;font-size:13px;color:#4a5a72}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(max-width:850px){
+ .layout{grid-template-columns:minmax(0,1fr)}
+ main{margin-top:12px;padding:0 12px 28px}
+ .panel{padding:13px}
+ header{padding:18px 14px}
+ #board{max-width:min(100%,570px)}
+}
+@media(max-width:520px){
+ body{font-size:14px}
+ main{padding-inline:8px}
+ .panel{border-radius:12px;padding:11px;margin-bottom:11px}
+ .controls{display:grid;grid-template-columns:1fr 1fr}
+ .controls select{grid-column:1/-1;width:100%}
+ .controls button{min-height:42px}
+ .toolbar{gap:6px}
+ .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
+ .digitbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+ .digitbar button{width:100%;height:42px;font-size:17px}
+ .cell{font-size:clamp(16px,5.1vw,23px)}
+ .cell .notes{font-size:clamp(9px,2.7vw,13px);font-weight:800}
+ .tabs{gap:2px}
+ .tabs button{flex:1;padding:9px 5px;font-size:12px}
+ .rowline{align-items:flex-start}
+ textarea{font-size:14px}
+}
+@media(hover:none){
+ button{touch-action:manipulation}
+ .cell{touch-action:manipulation}
+}
+</style></head>
+<body>
+<header><h1>Sudoku Studio</h1><p>Play • Practice • Understand the logic • Solve difficult puzzles</p></header>
+<main>
+<div class="layout">
+<section>
+<div class="panel">
+ <div class="rowline"><h2>Sudoku board</h2><span class="small" id="timer">00:00</span></div>
+ <div class="controls">
+  <select id="puzzleSelect"><option value="easy">Sample — Easy</option><option value="medium">Sample — Medium</option><option value="hard">Sample — Hard</option><option value="empty">Empty grid</option></select>
+  <button class="primary" id="loadBtn">Load puzzle</button><button id="clearBtn">Clear entries</button>
+ </div>
+ <div id="board" aria-label="Sudoku grid"></div>
+ <div class="digitbar" id="digits"></div>
+ <div class="toolbar" style="justify-content:center;margin-top:10px">
+  <button id="notesBtn">Pencil marks: Off</button><button id="eraseBtn">Erase</button><button id="undoBtn">Undo</button><button id="checkBtn">Check board</button>
+ </div>
+ <div class="status" id="status">Select a cell, then choose a number. Keyboard 1–9 works too.</div>
+</div>
+<div class="panel">
+ <h2>Enter or paste a puzzle</h2>
+ <p class="small">Enter 81 digits in row order. Use 0 or . for empty cells. You can also edit the grid directly.</p>
+ <textarea id="puzzleText" placeholder="Example: 530070000600195000..."></textarea>
+ <div class="toolbar" style="margin-top:8px"><button class="primary" id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
+</div>
+</section>
+<section>
+<div class="panel">
+ <div class="tabs">
+  <button class="active" data-tab="solver">General solver</button>
+  <button data-tab="dual">Dual-Coloring Loop</button>
+  <button data-tab="howto">How to use</button>
+ </div>
+ <div class="tabpane active" id="solver">
+  <h2>General solver & step trace</h2>
+  <p class="small">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
+  <div class="toolbar"><button class="primary" id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button class="dark" id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
+  <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
+  <div class="trace" id="traceList"></div>
+ </div>
+ <div class="tabpane" id="dual">
+  <h2>Dual-Coloring Contradiction Loop</h2>
+  <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
+  <label for="pivotSelect">Pivot cell</label><select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
+  <div class="toolbar" style="margin-top:9px"><button class="primary" id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
+  <div id="dualResult" class="status">Select a pivot and run the analysis. High-density pivots are preferred, as described in your guide.</div>
+  <div id="dualTracks"></div>
+  <div class="info" style="margin-top:12px"><b>Resolution rules from your guide</b><br>1. Convergence: both tracks prove the same digit in the same cell.<br>2. Contradiction: a track creates a duplicate or a cell with zero candidates; the other track is proven.<br>3. Mutual elimination: both tracks eliminate the same candidate from a shared cell.</div>
+ </div>
+ <div class="tabpane" id="howto">
+  <h2>Game features</h2>
+  <ul>
+   <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
+   <li>Given-cell protection, peer highlighting, duplicate checking and pencil marks.</li>
+   <li>Undo, erase, clear entries, puzzle import and copy.</li>
+   <li>Logical hints, full solving trace and one-click solution.</li>
+   <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
+  </ul>
+  <div class="info"><b>Dual-Coloring reference:</b> The implementation follows the four-step process in your PDF: pivot selection and two-candidate split (page 1), three resolution conditions (page 2), convergence example (pages 3–4), contradiction example and pivot-selection tips (page 5).</div>
+  <p class="small">Note: the dual-track engine deliberately limits chain propagation to forced naked/hidden singles, matching the guide’s “Forced Singles Only” instruction. It reports only deductions established by these propagation rules; it does not claim to implement every advanced Sudoku chain technique.</p>
+ </div>
+</div>
+<div class="panel">
+ <h2>Quick controls</h2><p class="small">Select a cell and press 1–9 to enter a digit. Press Backspace/Delete to erase. Press N to toggle pencil marks. Use arrow keys to move between cells.</p>
+ <div class="toolbar"><button id="restartTimer">Reset timer</button><button class="primary" id="revealCandidates">Auto pencil</button></div>
+</div>
+</section>
+</div><footer>Sudoku Studio · Runs locally in your browser · No account or server required</footer>
+</main>
+<script>
+(()=>{
+const puzzles={
+easy:"530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+medium:"000260701680070090190004500820100040004602900050003028009300074040050036703018000",
+hard:"000000010400000000020000000000050407008000300001090000300400200050100000000806000",
+empty:"0".repeat(81)
+};
+let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected= -1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null;
+const $=id=>document.getElementById(id), board=$("board");
+const peers=i=>{let r=Math.floor(i/9),c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let rr=br;rr<br+3;rr++)for(let cc=bc;cc<bc+3;cc++)s.add(rr*9+cc);s.delete(i);return [...s]};
+const rc=i=>`R${Math.floor(i/9)+1}C${i%9+1}`;
+function candidates(g,i){if(g[i])return [];let used=new Set(peers(i).map(p=>g[p]).filter(Boolean));return [1,2,3,4,5,6,7,8,9].filter(n=>!used.has(n))}
+function valid(g){for(let i=0;i<81;i++)if(g[i]&&peers(i).some(p=>p>i&&g[p]===g[i]))return false;return true}
+function conflicts(g){let s=new Set();for(let i=0;i<81;i++)if(g[i])for(let p of peers(i))if(p>i&&g[p]===g[i]){s.add(i);s.add(p)}return s}
+function saveUndo(){undoStack.push({grid:grid.slice(),notes:notes.map(x=>new Set(x))});if(undoStack.length>100)undoStack.shift()}
+function removePlacedCandidateFromPeers(i,n){
+ // Once n is placed, it can no longer be a candidate in the same row, column or 3×3 box.
+ for(const peer of peers(i)) notes[peer].delete(n);
+}
+function render(){
+ board.innerHTML="";let bad=conflicts(grid);
+ for(let i=0;i<81;i++){let el=document.createElement("div");el.className="cell";if(givens[i])el.classList.add("given");if(bad.has(i))el.classList.add("conflict");
+ if(selected>=0){if(i===selected)el.classList.add("selected");else if(peers(selected).includes(i))el.classList.add("peer");if(grid[selected]&&grid[i]===grid[selected])el.classList.add("same")}
+ if(grid[i]){let v=document.createElement("span");v.className="value";v.textContent=grid[i];el.append(v)}
+ else{let ns=document.createElement("div");ns.className="notes";for(let n=1;n<=9;n++){let sp=document.createElement("span");sp.textContent=notes[i].has(n)?n:"";ns.append(sp)}el.append(ns)}
+ el.addEventListener("click",()=>{selected=i;render()});board.append(el)}
+ updatePivotOptions();
+}
+function setStatus(msg,type=""){let e=$("status");e.textContent=msg;e.className="status "+type}
+function setCell(i,n){if(i<0||givens[i])return;saveUndo();if(notesMode&&!n){let cs=candidates(grid,i);if(selected>=0&&cs.length){let v=window.currentDigit||0;if(v&&cs.includes(v)){notes[i].has(v)?notes[i].delete(v):notes[i].add(v)}else for(let x of cs)notes[i].add(x)}}else{grid[i]=n;notes[i].clear();if(n)removePlacedCandidateFromPeers(i,n)}render();if(!valid(grid))setStatus("Duplicate digit detected in a row, column or box.","bad");else if(grid.every(Boolean))setStatus("All cells filled! Check whether the completed grid is valid.", "good")}
+let currentDigit=0;window.currentDigit=0;
+for(let n=1;n<=9;n++){let b=document.createElement("button");b.textContent=n;b.onclick=()=>{currentDigit=n;window.currentDigit=n;if(selected>=0){if(notesMode){let i=selected;if(!givens[i]&&!grid[i]){saveUndo();notes[i].has(n)?notes[i].delete(n):notes[i].add(n);render()}}else setCell(selected,n)}};$("digits").append(b)}
+function load(str){grid=str.split("").map(x=>/[1-9]/.test(x)?+x:0);givens=grid.map(Boolean);notes=Array.from({length:81},()=>new Set());selected=-1;undoStack=[];render();$("puzzleText").value=str;setStatus("Puzzle loaded. Select a cell to begin.");timerSeconds=0;updateTimer()}
+$("loadBtn").onclick=()=>load(puzzles[$("puzzleSelect").value]);
+$("clearBtn").onclick=()=>{saveUndo();grid=grid.map((v,i)=>givens[i]?v:0);notes=Array.from({length:81},()=>new Set());render();setStatus("Your entries and pencil marks have been cleared.")};
+$("eraseBtn").onclick=()=>{if(selected>=0&&!givens[selected]){saveUndo();grid[selected]=0;notes[selected].clear();render()}};
+$("undoBtn").onclick=()=>{let x=undoStack.pop();if(x){grid=x.grid;notes=x.notes;render();setStatus("Last action undone.")}};
+$("notesBtn").onclick=()=>{notesMode=!notesMode;$("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");setStatus(notesMode?"Pencil mode is on. Choose a cell and a digit to toggle a note.":"Pencil mode is off.")};
+$("checkBtn").onclick=()=>{let bad=conflicts(grid);if(bad.size)setStatus(`${bad.size} cells contain duplicate conflicts. Review the highlighted cells.`,"bad");else if(grid.every(Boolean))setStatus("Valid completed Sudoku! Congratulations.","good");else setStatus(`${grid.filter(Boolean).length}/81 cells filled. No duplicate conflicts found.`,"good")};
+$("importBtn").onclick=()=>{let s=$("puzzleText").value.replace(/[^0-9.]/g,"").replace(/\./g,"0");if(s.length!==81){setStatus(`Please provide exactly 81 characters; found ${s.length}.`,"bad");return}load(s);if(!valid(grid))setStatus("Imported, but the starting puzzle contains duplicate digits.","bad")};
+$("copyBtn").onclick=()=>{let s=grid.map(x=>x||0).join("");navigator.clipboard?.writeText(s).then(()=>setStatus("Current grid copied to clipboard."),()=>setStatus(s))};
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key>="1"&&e.key<="9"&&selected>=0){if(notesMode){saveUndo();notes[selected].has(+e.key)?notes[selected].delete(+e.key):notes[selected].add(+e.key);render()}else setCell(selected,+e.key)}else if(["Backspace","Delete"].includes(e.key))$("eraseBtn").click();else if(e.key.toLowerCase()==="n")$("notesBtn").click();else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();let r=Math.floor(selected/9),c=selected%9;if(selected<0){selected=0}else{if(e.key==="ArrowUp")r=Math.max(0,r-1);if(e.key==="ArrowDown")r=Math.min(8,r+1);if(e.key==="ArrowLeft")c=Math.max(0,c-1);if(e.key==="ArrowRight")c=Math.min(8,c+1);selected=r*9+c}render()}});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))});
+function updateTimer(){let m=String(Math.floor(timerSeconds/60)).padStart(2,"0"),s=String(timerSeconds%60).padStart(2,"0");$("timer").textContent=m+":"+s}
+timerInterval=setInterval(()=>{timerSeconds++;updateTimer()},1000);$("restartTimer").onclick=()=>{timerSeconds=0;updateTimer()};
+$("revealCandidates").onclick=()=>{
+ // Rebuild every empty cell's pencil marks from the current legal candidates.
+ for(let i=0;i<81;i++) notes[i]=grid[i]?new Set():new Set(candidates(grid,i));
+ render();
+ setStatus("Auto pencil complete: all empty cells now show their current legal candidates.","good");
+};
+
+// Logical propagation engine: naked singles + hidden singles, recording each placement.
+function propagate(start,assumption=null){
+ let g=start.slice(),steps=[],contradiction=null;
+ if(assumption){let {i,n}=assumption;if(!candidates(g,i).includes(n))return {g,steps,contradiction:`${n} is not a candidate at ${rc(i)}.`};g[i]=n;steps.push({i,n,kind:"Assumption",why:`Assume ${rc(i)} = ${n}.`})}
+ let changed=true,guard=0;
+ while(changed&&guard++<200){
+  changed=false;
+  // contradiction checks
+  if(!valid(g)){contradiction="A duplicate digit appears in a row, column or box.";break}
+  for(let i=0;i<81;i++)if(!g[i]&&!candidates(g,i).length){contradiction=`${rc(i)} has zero valid candidates.`;break}
+  if(contradiction)break;
+  // naked singles
+  for(let i=0;i<81;i++)if(!g[i]){let cs=candidates(g,i);if(cs.length===1){g[i]=cs[0];steps.push({i,n:cs[0],kind:"Naked single",why:`${rc(i)} has only candidate ${cs[0]}.`});changed=true;break}}
+  if(changed)continue;
+  // hidden singles in each unit
+  let units=[];for(let r=0;r<9;r++)units.push(Array.from({length:9},(_,c)=>r*9+c));for(let c=0;c<9;c++)units.push(Array.from({length:9},(_,r)=>r*9+c));
+  for(let br=0;br<9;br+=3)for(let bc=0;bc<9;bc+=3){let u=[];for(let r=br;r<br+3;r++)for(let c=bc;c<bc+3;c++)u.push(r*9+c);units.push(u)}
+  outer:for(let u of units)for(let n=1;n<=9;n++){if(u.some(i=>g[i]===n))continue;let spots=u.filter(i=>!g[i]&&candidates(g,i).includes(n));if(spots.length===1){let i=spots[0];g[i]=n;steps.push({i,n,kind:"Hidden single",why:`${n} can go only in ${rc(i)} within its row, column or box.`});changed=true;break outer}}
+ }
+ if(!contradiction&&!valid(g))contradiction="A duplicate digit appears.";
+ return {g,steps,contradiction};
+}
+function logicalTrace(base){let p=propagate(base);return p.steps}
+function renderTrace(steps,limit=steps.length){let box=$("traceList");box.innerHTML="";steps.slice(0,limit).forEach((s,k)=>{let d=document.createElement("div");d.className="trace-item";d.innerHTML=`<span class="tag">${k+1}</span><strong>${s.kind}</strong><br>${s.why}`;d.onclick=()=>{selected=s.i;render();document.querySelectorAll(".cell")[s.i].classList.add("hint")};box.append(d)})}
+function findSolution(g){let p=propagate(g);g=p.g;if(p.contradiction)return null;if(g.every(Boolean))return g;let best=-1,opts=null;for(let i=0;i<81;i++)if(!g[i]){let cs=candidates(g,i);if(!opts||cs.length<opts.length){best=i;opts=cs}if(cs.length===2)break}if(!opts||!opts.length)return null;for(let n of opts){let x=g.slice();x[best]=n;let sol=findSolution(x);if(sol)return sol}return null}
+function fullTrace(base){let steps=[],g=base.slice(),p=propagate(g);steps.push(...p.steps);g=p.g;if(p.contradiction)return steps;
+ // If logical singles stall, explain search branch decisions and forced solution, without presenting guesses as deductions.
+ let sol=findSolution(g);if(!sol)return steps;
+ if(!g.every(Boolean)){let unresolved=g.filter((v)=>!v).length;steps.push({i:g.findIndex(v=>!v),n:0,kind:"Search required",why:`Singles are exhausted with ${unresolved} cells remaining. The solver now uses backtracking to find a consistent completion; branch choices are search assumptions, not logical deductions.`});}
+ for(let i=0;i<81;i++)if(!g[i]&&sol[i])steps.push({i,n:sol[i],kind:"Solved by search",why:`The completed solution assigns ${sol[i]} to ${rc(i)} after constraint search.`});
+ return steps;
+}
+$("hintBtn").onclick=()=>{if(!valid(grid)){ $("solverStatus").textContent="Resolve duplicate entries before requesting a hint.";return}let steps=logicalTrace(grid);if(steps.length){let s=steps[0];$("solverStatus").textContent=`Hint: ${s.why}`;selected=s.i;render();document.querySelectorAll(".cell")[s.i].classList.add("hint");renderTrace([s]);}else{$("solverStatus").textContent="No naked or hidden single is currently available. Try Dual-Coloring, or use Solve for a complete search-based solution."}};
+$("traceBtn").onclick=()=>{if(!valid(grid)){$("solverStatus").textContent="Resolve duplicate entries before solving.";return}traceSteps=fullTrace(grid);traceIndex=0;renderTrace(traceSteps);$("nextStepBtn").disabled=!traceSteps.length;$("solverStatus").textContent=`Trace built: ${traceSteps.length} recorded steps. “Solved by search” steps are completion results, not standalone logical deductions.`};
+$("nextStepBtn").onclick=()=>{while(traceIndex<traceSteps.length){let s=traceSteps[traceIndex++];if(s.n){saveUndo();grid[s.i]=s.n;notes[s.i].clear();removePlacedCandidateFromPeers(s.i,s.n);selected=s.i;render();$("solverStatus").textContent=`Step ${traceIndex}: ${s.why}`;break}}if(traceIndex>=traceSteps.length)$("nextStepBtn").disabled=true};
+$("solveBtn").onclick=()=>{if(!valid(grid)){$("solverStatus").textContent="Resolve duplicate entries before solving.";return}let sol=findSolution(grid);if(!sol){$("solverStatus").textContent="No solution found. Check the puzzle for incorrect clues.";return}saveUndo();grid=sol;for(let i=0;i<81;i++)if(grid[i]){notes[i].clear();removePlacedCandidateFromPeers(i,grid[i])}render();$("solverStatus").textContent="Puzzle solved. The general solver used singles propagation and, where required, backtracking."};
+
+// Dual-coloring track analysis
+function trackRun(base,pivot,n){let p=propagate(base,{i:pivot,n});return p}
+function updatePivotOptions(){
+ let sel=$("pivotSelect");if(!sel)return;let old=sel.value,items=[];for(let i=0;i<81;i++)if(!grid[i]){let cs=candidates(grid,i);if(cs.length===2){let density=peers(i).filter(p=>!grid[p]&&candidates(grid,p).length===2).length;items.push({i,cs,density})}}
+ items.sort((a,b)=>b.density-a.density);sel.innerHTML='<option value="">Choose a bivalue cell…</option>';items.forEach(x=>{let o=document.createElement("option");o.value=x.i;o.textContent=`${rc(x.i)}  {${x.cs.join(", ")}}  · density ${x.density}`;sel.append(o)});if(items.some(x=>String(x.i)===old))sel.value=old;
+}
+$("autoPivotBtn").onclick=()=>{updatePivotOptions();let s=$("pivotSelect");if(s.options.length>1){s.selectedIndex=1;$("dualResult").textContent="Recommended pivot selected: the bivalue cell with the most other bivalue peers."}else $("dualResult").textContent="No bivalue cell is available. Refresh candidates or solve more cells first."};
+function trackText(name,p){let d=document.createElement("div");d.className="trackbox "+name.toLowerCase();let title=document.createElement("h3");title.textContent=name==="Blue"?"Blue Track ○":"Orange Track □";d.append(title);let para=document.createElement("div");para.textContent=p.contradiction?`Contradiction: ${p.contradiction}`:`${p.steps.length} forced placement(s); no contradiction detected.`;d.append(para);p.steps.forEach((s,k)=>{let x=document.createElement("div");x.className="small";x.style.marginTop="5px";x.textContent=`${k+1}. ${s.why}`;d.append(x)});return d}
+$("runDualBtn").onclick=()=>{
+ let pivot=+$("pivotSelect").value;if(!$("pivotSelect").value){$("dualResult").textContent="Choose a bivalue pivot first.";return}
+ let cs=candidates(grid,pivot);if(cs.length!==2){$("dualResult").textContent="The selected cell no longer has exactly two candidates. Refresh and select another pivot.";return}
+ let blue=trackRun(grid,pivot,cs[0]),orange=trackRun(grid,pivot,cs[1]),result=[],common=[];
+ if(blue.contradiction&&!orange.contradiction)result.push(`Contradiction: Blue is impossible, so ${rc(pivot)} = ${cs[1]} is proven.`);
+ else if(orange.contradiction&&!blue.contradiction)result.push(`Contradiction: Orange is impossible, so ${rc(pivot)} = ${cs[0]} is proven.`);
+ else if(blue.contradiction&&orange.contradiction)result.push("Both tracks contradict the current entries. The puzzle or candidate state is inconsistent.");
+ else{
+  let bm=new Map(blue.steps.filter(s=>s.kind!=="Assumption").map(s=>[s.i,s.n])),om=new Map(orange.steps.filter(s=>s.kind!=="Assumption").map(s=>[s.i,s.n]));
+  for(let [i,n] of bm)if(om.get(i)===n)common.push({i,n});
+  if(common.length)result.push("Convergence: both tracks force "+common.map(x=>`${rc(x.i)} = ${x.n}`).join(", ")+". These placements are guaranteed.");
+  // Candidate eliminations shared by both tracks: a digit is excluded if a branch places that digit in a peer of the cell.
+  let shared=[];
+  for(let i=0;i<81;i++)if(!grid[i])for(let n of candidates(grid,i)){
+   if(i===pivot)continue;
+   let bEl=blue.steps.some(s=>s.n===n&&peers(s.i).includes(i));
+   let oEl=orange.steps.some(s=>s.n===n&&peers(s.i).includes(i));
+   if(bEl&&oEl)shared.push({i,n});
+  }
+  if(shared.length)result.push("Mutual elimination: both tracks eliminate "+shared.map(x=>`${x.n} from ${rc(x.i)}`).join(", ")+".");
+  if(!result.length)result.push("No resolution found using forced singles alone. The two tracks remain consistent but do not yet converge or share an elimination. Try another high-density bivalue pivot.");
+ }
+ $("dualResult").textContent=result.join(" ");
+ $("dualTracks").innerHTML="";$("dualTracks").append(trackText("Blue",blue),trackText("Orange",orange));
+ // Visualize only hypothetical placements that are safe to display as colored track results.
+ let bSet=new Set(blue.steps.map(s=>s.i)),oSet=new Set(orange.steps.map(s=>s.i));render();
+ [...bSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-blue")});
+ [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
+};
+load(puzzles.easy);
+})();
+</script></body></html>
