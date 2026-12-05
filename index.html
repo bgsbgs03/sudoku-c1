@@ -6,14 +6,17 @@
 <style>
 :root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(18px,calc((100% - 1180px)/2));}
+header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{margin:0;font-size:clamp(23px,4vw,32px)}header p{margin:5px 0 0;color:#dce8fa}
+.db-badge{font-size:12px;font-weight:650;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.14);color:#eef5ff;border:1px solid rgba(255,255,255,.24)}
+.db-badge.ok{background:rgba(22,132,91,.35);border-color:rgba(134,239,172,.5);color:#dcfce7}
+.db-badge.warn{background:rgba(234,122,34,.35);border-color:rgba(253,186,116,.55);color:#ffedd5}
 main{width:100%;max-width:1180px;margin:20px auto;padding:0 16px 40px}.layout{display:grid;grid-template-columns:minmax(0, minmax(300px,570px)) minmax(0,1fr);gap:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
 .panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
 button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
 button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
+select,input[type=text],input[type=search]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:570px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
@@ -44,12 +47,12 @@ label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 .modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:430px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:460px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
 .modal h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
-.modal input[type=text]{width:100%;margin-top:6px}
+.modal input[type=text],.modal input[type=search]{width:100%;margin-top:6px}
 .modal-error{color:#b42318;font-size:13px;margin-top:6px;min-height:18px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-.saved-list{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.saved-list{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
 .saved-item:hover{background:var(--soft);border-color:var(--blue)}
 .saved-meta{min-width:0;flex:1}
@@ -87,7 +90,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 }
 </style></head>
 <body>
-<header><h1>Sudoku Studio</h1><p>Play • Practice • Understand the logic • Solve difficult puzzles</p></header>
+<header>
+ <div>
+  <h1>Sudoku Studio</h1>
+  <p>Play • Practice • Understand the logic • Solve difficult puzzles</p>
+ </div>
+ <span class="db-badge" id="dbBadge">Connecting to database…</span>
+</header>
 <main>
 <div class="layout">
 <section>
@@ -141,7 +150,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <ul>
    <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
    <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
-   <li>Empty grid creation, named puzzle saving and loading, undo, erase, clear entries, puzzle import and copy.</li>
+   <li>Empty grid creation, permanent cloud puzzle saving and retrieval across all devices, undo, erase, clear entries, puzzle import and copy.</li>
    <li>Logical hints, full solving trace and one-click solution.</li>
    <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
   </ul>
@@ -154,14 +163,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <div class="toolbar"><button id="restartTimer">Reset timer</button><button class="primary" id="revealCandidates">Auto pencil</button></div>
 </div>
 </section>
-</div><footer>Sudoku Studio · Runs locally in your browser · No account or server required</footer>
+</div><footer>Sudoku Studio · Cloud-synced puzzles across all devices</footer>
 </main>
 
 <!-- Save Puzzle Modal -->
 <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
  <div class="modal">
-  <h3 id="saveModalTitle">Save puzzle</h3>
-  <p class="small" style="margin:0">Enter a unique name to save the current puzzle so you can open it later.</p>
+  <h3 id="saveModalTitle">Save puzzle to cloud</h3>
+  <p class="small" style="margin:0">Enter a unique name. Any user on any device can open this puzzle later.</p>
   <label for="saveNameInput">Puzzle name</label>
   <input type="text" id="saveNameInput" placeholder="e.g., Sunday Challenge #1" maxlength="60" autocomplete="off">
   <div class="modal-error" id="saveModalError"></div>
@@ -176,20 +185,72 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <div class="modal-backdrop" id="openModal" role="dialog" aria-modal="true" aria-labelledby="openModalTitle">
  <div class="modal">
   <h3 id="openModalTitle">Open Puzzle</h3>
-  <p class="small" style="margin:0">Select a saved puzzle below to load it into the grid.</p>
+  <p class="small" style="margin:0">Select a puzzle from the shared database to load it into the grid.</p>
+  <input type="search" id="searchPuzzleInput" placeholder="Filter puzzles by name…" autocomplete="off">
+  <div class="modal-error" id="openModalError"></div>
   <div class="saved-list" id="savedPuzzleList"></div>
   <div class="modal-actions">
+   <button type="button" id="refreshOpenBtn">Refresh</button>
    <button type="button" id="closeOpenBtn">Close</button>
   </div>
  </div>
 </div>
 
-<script>
-(()=>{
-const STORAGE_KEY="sudoku_studio_saved_puzzles_v1";
-let memoryStore=[];
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+ getFirestore,
+ collection,
+ doc,
+ getDoc,
+ getDocs,
+ setDoc,
+ query,
+ orderBy,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+// =========================================================================
+// REPLACE WITH YOUR FIREBASE PROJECT CONFIG (Project Settings -> Your Apps)
+// =========================================================================
+const firebaseConfig = {
+ apiKey: "YOUR_API_KEY",
+ authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+ projectId: "YOUR_PROJECT_ID",
+ storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+ messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+ appId: "YOUR_APP_ID"
+};
+
+const isConfigured =
+ Boolean(firebaseConfig.apiKey) &&
+ firebaseConfig.apiKey !== "YOUR_API_KEY" &&
+ Boolean(firebaseConfig.projectId) &&
+ firebaseConfig.projectId !== "YOUR_PROJECT_ID";
+
+let db = null;
+const dbBadge = document.getElementById("dbBadge");
+
+if (isConfigured) {
+ try {
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  dbBadge.textContent = "Cloud DB: Connected";
+  dbBadge.classList.add("ok");
+ } catch (err) {
+  dbBadge.textContent = "Cloud DB: Init Error";
+  dbBadge.classList.add("warn");
+  console.error("Firebase initialization failed:", err);
+ }
+} else {
+ dbBadge.textContent = "Cloud DB: Setup Required";
+ dbBadge.classList.add("warn");
+}
+
 let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
 let currentDigit=0;window.currentDigit=0;
+let cachedCloudPuzzles=[];
+
 const $=id=>document.getElementById(id), board=$("board");
 const peers=i=>{let r=Math.floor(i/9),c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let rr=br;rr<br+3;rr++)for(let cc=bc;cc<bc+3;cc++)s.add(rr*9+cc);s.delete(i);return [...s]};
 const rc=i=>`R${Math.floor(i/9)+1}C${i%9+1}`;
@@ -201,22 +262,27 @@ function removePlacedCandidateFromPeers(i,n){
  for(const peer of peers(i)) notes[peer].delete(n);
 }
 
-// Saved puzzles storage helpers
-function getSavedPuzzles(){
- try{
-  const raw=localStorage.getItem(STORAGE_KEY);
-  if(!raw)return [];
-  const parsed=JSON.parse(raw);
-  return Array.isArray(parsed)?parsed:[];
- }catch(_){
-  return memoryStore.slice();
- }
+// Firestore database helpers
+function normalizeDocId(name){
+ return encodeURIComponent(name.trim().toLowerCase());
 }
-function setSavedPuzzles(list){
- memoryStore=list.slice();
- try{
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
- }catch(_){}
+function serializeNotes(noteSets){
+ return noteSets.map(s=>[...s].sort().join(""));
+}
+function deserializeNotes(serialized){
+ if(!Array.isArray(serialized)||serialized.length!==81){
+  return Array.from({length:81},()=>new Set());
+ }
+ return serialized.map(str=>{
+  const s=new Set();
+  if(typeof str==="string"){
+   for(const ch of str){
+    const d=+ch;
+    if(d>=1&&d<=9)s.add(d);
+   }
+  }
+  return s;
+ });
 }
 function closeModals(){
  $("saveModal").classList.remove("open");
@@ -330,11 +396,13 @@ function load(str,statusMsg="Puzzle loaded. Select a cell to begin."){
  updateTimer();
 }
 function loadSavedPuzzle(puzzle){
- grid=puzzle.grid.slice();
- givens=Array.isArray(puzzle.givens)?puzzle.givens.slice():grid.map(Boolean);
- notes=Array.isArray(puzzle.notes)
-  ?puzzle.notes.map(arr=>new Set(arr))
-  :Array.from({length:81},()=>new Set());
+ grid=Array.isArray(puzzle.grid)&&puzzle.grid.length===81
+  ?puzzle.grid.map(x=>Number(x)||0)
+  :Array(81).fill(0);
+ givens=Array.isArray(puzzle.givens)&&puzzle.givens.length===81
+  ?puzzle.givens.map(Boolean)
+  :grid.map(Boolean);
+ notes=deserializeNotes(puzzle.notes);
  selected=-1;
  currentDigit=0;
  window.currentDigit=0;
@@ -355,7 +423,7 @@ $("emptyBtn").onclick=()=>{
  load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
 };
 
-// Save puzzle button & modal logic
+// Save puzzle button & cloud database save logic
 $("savePuzzleBtn").onclick=()=>{
  if(!grid.some(Boolean)){
   setStatus("Cannot save an empty grid. Enter at least one number first.","bad");
@@ -363,36 +431,64 @@ $("savePuzzleBtn").onclick=()=>{
  }
  $("saveNameInput").value="";
  $("saveModalError").textContent="";
+ $("confirmSaveBtn").disabled=false;
+ $("confirmSaveBtn").textContent="Save";
  $("saveModal").classList.add("open");
  setTimeout(()=>$("saveNameInput").focus(),20);
 };
-function handleConfirmSave(){
+
+async function handleConfirmSave(){
  const name=$("saveNameInput").value.trim();
  if(!name){
   $("saveModalError").textContent="Please enter a unique name for this puzzle.";
   $("saveNameInput").focus();
   return;
  }
- const list=getSavedPuzzles();
- if(list.some(p=>p.name.toLowerCase()===name.toLowerCase())){
-  $("saveModalError").textContent="A puzzle with this name already exists. Please choose a unique name.";
-  $("saveNameInput").focus();
+ if(!db){
+  $("saveModalError").textContent="Database not configured. Add your Firebase config in the HTML script.";
   return;
  }
- const savedGivens=givens.some(Boolean)?givens.slice():grid.map(Boolean);
- const entry={
-  id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-  name,
-  grid:grid.slice(),
-  givens:savedGivens,
-  notes:notes.map(s=>[...s]),
-  timerSeconds,
-  savedAt:new Date().toLocaleString()
- };
- list.unshift(entry);
- setSavedPuzzles(list);
- closeModals();
- setStatus(`Saved puzzle "${name}".`,"good");
+
+ const btn=$("confirmSaveBtn");
+ btn.disabled=true;
+ btn.textContent="Saving…";
+ $("saveModalError").textContent="";
+
+ try{
+  const docId=normalizeDocId(name);
+  const puzzleRef=doc(db,"puzzles",docId);
+  const existing=await getDoc(puzzleRef);
+  if(existing.exists()){
+   $("saveModalError").textContent="A puzzle with this name already exists in the database. Choose a unique name.";
+   btn.disabled=false;
+   btn.textContent="Save";
+   $("saveNameInput").focus();
+   return;
+  }
+
+  const savedGivens=givens.some(Boolean)?givens.slice():grid.map(Boolean);
+  await setDoc(puzzleRef,{
+   name,
+   nameLower:name.toLowerCase(),
+   grid:grid.slice(),
+   givens:savedGivens,
+   notes:serializeNotes(notes),
+   timerSeconds,
+   savedAt:new Date().toLocaleString(),
+   createdAt:serverTimestamp()
+  });
+
+  closeModals();
+  setStatus(`Saved "${name}" permanently to the cloud database.`,"good");
+ }catch(err){
+  console.error("Error saving puzzle:",err);
+  $("saveModalError").textContent=err?.code==="permission-denied"
+   ?"Permission denied by Firestore rules. Allow read/create on the 'puzzles' collection."
+   :`Failed to save puzzle: ${err.message||"Network error"}`;
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Save";
+ }
 }
 $("confirmSaveBtn").onclick=handleConfirmSave;
 $("cancelSaveBtn").onclick=closeModals;
@@ -403,28 +499,36 @@ $("saveNameInput").addEventListener("keydown",e=>{
  }
 });
 
-// Open Puzzle button & modal logic
-function renderSavedList(){
+// Open Puzzle button & cloud database fetch logic
+function renderFilteredPuzzleList(filterText=""){
  const container=$("savedPuzzleList");
- const list=getSavedPuzzles();
  container.innerHTML="";
- if(!list.length){
+ const term=filterText.trim().toLowerCase();
+ const filtered=term
+  ?cachedCloudPuzzles.filter(p=>(p.name||"").toLowerCase().includes(term))
+  :cachedCloudPuzzles;
+
+ if(!filtered.length){
   const empty=document.createElement("div");
   empty.className="info";
-  empty.textContent='No saved puzzles found. Click "Save puzzle" to store your current grid.';
+  empty.textContent=cachedCloudPuzzles.length
+   ?`No saved puzzles match "${filterText}".`
+   :'No saved puzzles in the database yet. Click "Save puzzle" to add the first one.';
   container.append(empty);
   return;
  }
- list.forEach(item=>{
+
+ filtered.forEach(item=>{
   const row=document.createElement("div");
   row.className="saved-item";
   const filledCount=Array.isArray(item.grid)?item.grid.filter(Boolean).length:0;
   const clueCount=Array.isArray(item.givens)?item.givens.filter(Boolean).length:filledCount;
+
   const meta=document.createElement("div");
   meta.className="saved-meta";
   const title=document.createElement("div");
   title.className="saved-name";
-  title.textContent=item.name;
+  title.textContent=item.name||"Untitled Puzzle";
   const sub=document.createElement("div");
   sub.className="saved-sub";
   sub.textContent=`${clueCount} clues · ${filledCount}/81 filled${item.savedAt?` · ${item.savedAt}`:""}`;
@@ -440,28 +544,47 @@ function renderSavedList(){
    e.stopPropagation();
    loadSavedPuzzle(item);
   };
-  const delBtn=document.createElement("button");
-  delBtn.type="button";
-  delBtn.className="danger";
-  delBtn.textContent="Delete";
-  delBtn.title="Delete saved puzzle";
-  delBtn.onclick=e=>{
-   e.stopPropagation();
-   const updated=getSavedPuzzles().filter(p=>p.id!==item.id);
-   setSavedPuzzles(updated);
-   renderSavedList();
-  };
-  btns.append(openBtn,delBtn);
+  btns.append(openBtn);
 
   row.append(meta,btns);
   row.onclick=()=>loadSavedPuzzle(item);
   container.append(row);
  });
 }
+
+async function fetchAndRenderCloudPuzzles(){
+ const container=$("savedPuzzleList");
+ $("openModalError").textContent="";
+ if(!db){
+  container.innerHTML="";
+  $("openModalError").textContent="Database not configured. Add your Firebase config in the HTML script.";
+  return;
+ }
+ container.innerHTML='<div class="info">Loading saved puzzles from cloud database…</div>';
+ $("refreshOpenBtn").disabled=true;
+ try{
+  const q=query(collection(db,"puzzles"),orderBy("createdAt","desc"));
+  const snap=await getDocs(q);
+  cachedCloudPuzzles=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderFilteredPuzzleList($("searchPuzzleInput").value);
+ }catch(err){
+  console.error("Error fetching puzzles:",err);
+  container.innerHTML="";
+  $("openModalError").textContent=`Unable to load puzzles: ${err.message||"Network error"}`;
+ }finally{
+  $("refreshOpenBtn").disabled=false;
+ }
+}
+
 $("openPuzzleBtn").onclick=()=>{
- renderSavedList();
+ $("searchPuzzleInput").value="";
  $("openModal").classList.add("open");
+ fetchAndRenderCloudPuzzles();
 };
+$("refreshOpenBtn").onclick=fetchAndRenderCloudPuzzles;
+$("searchPuzzleInput").addEventListener("input",e=>{
+ renderFilteredPuzzleList(e.target.value);
+});
 $("closeOpenBtn").onclick=closeModals;
 $("saveModal").addEventListener("click",e=>{if(e.target===$("saveModal"))closeModals()});
 $("openModal").addEventListener("click",e=>{if(e.target===$("openModal"))closeModals()});
@@ -714,5 +837,4 @@ $("runDualBtn").onclick=()=>{
  [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
 };
 load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
-})();
 </script></body></html>
