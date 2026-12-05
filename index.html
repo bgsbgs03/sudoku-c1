@@ -31,7 +31,7 @@ select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9
 .cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
 .cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
 .cell .value{pointer-events:none}
-.digitbar{justify-content:center;margin-top:13px}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa}
+.digitbar{justify-content:center;margin-top:13px}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
 .small{font-size:12px;color:var(--muted)}.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
 .tabs{border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{background:transparent;border-radius:8px 8px 0 0;color:var(--muted)}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
 .tabpane{display:none}.tabpane.active{display:block}.trace{max-height:390px;overflow:auto;padding-right:4px}
@@ -105,7 +105,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <div class="toolbar" style="justify-content:center;margin-top:10px">
   <button id="notesBtn">Pencil marks: Off</button><button id="eraseBtn">Erase</button><button id="undoBtn">Undo</button><button id="checkBtn">Check board</button>
  </div>
- <div class="status" id="status">Select a cell, then choose a number. Keyboard 1–9 works too.</div>
+ <div class="status" id="status">Select a digit first, then click a grid cell to enter it. Click the digit again to deselect.</div>
 </div>
 <div class="panel">
  <h2>Enter or paste a puzzle</h2>
@@ -152,7 +152,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
 </div>
 <div class="panel">
- <h2>Quick controls</h2><p class="small">Select a cell and press 1–9 to enter a digit. Press Backspace/Delete to erase. Press N to toggle pencil marks. Use arrow keys to move between cells.</p>
+ <h2>Quick controls</h2><p class="small">Select a digit (1–9) first, then click any grid cell to enter it. Click the same digit again to deselect and remove all grid highlights. Press Backspace/Delete to erase, or N to toggle pencil marks.</p>
  <div class="toolbar"><button id="restartTimer">Reset timer</button><button class="primary" id="revealCandidates">Auto pencil</button></div>
 </div>
 </section>
@@ -229,10 +229,30 @@ function isModalOpen(){
  return $("saveModal").classList.contains("open")||$("openModal").classList.contains("open");
 }
 
+function updateDigitButtons(){
+ document.querySelectorAll("#digits button").forEach((btn,idx)=>{
+  btn.classList.toggle("active",currentDigit===idx+1);
+ });
+}
+function selectOrToggleDigit(n){
+ if(currentDigit===n){
+  currentDigit=0;
+  window.currentDigit=0;
+  selected=-1;
+  render();
+  setStatus("Digit deselected. All highlights removed.");
+  return;
+ }
+ currentDigit=n;
+ window.currentDigit=n;
+ selected=-1;
+ render();
+ setStatus(`Digit ${n} selected. Click a grid cell to enter ${n}, or click ${n} again to deselect.`);
+}
 function render(){
  board.innerHTML="";
  let bad=conflicts(grid);
- const activeDigit=(selected>=0&&grid[selected])?grid[selected]:currentDigit;
+ const activeDigit=currentDigit;
  for(let i=0;i<81;i++){
   let el=document.createElement("div");
   el.className="cell";
@@ -261,12 +281,32 @@ function render(){
   }
   el.addEventListener("click",()=>{
    selected=i;
-   currentDigit=grid[i]||0;
-   window.currentDigit=currentDigit;
-   render();
+   if(currentDigit>0){
+    if(givens[i]){
+     render();
+     setStatus("Given cells cannot be modified. Click an editable cell.");
+     return;
+    }
+    if(notesMode){
+     if(!grid[i]){
+      saveUndo();
+      wrongCells.clear();
+      notes[i].has(currentDigit)?notes[i].delete(currentDigit):notes[i].add(currentDigit);
+      render();
+     }else{
+      render();
+      setStatus("Erase the cell value first before toggling pencil marks.");
+     }
+    }else{
+     setCell(i,currentDigit);
+    }
+   }else{
+    render();
+   }
   });
   board.append(el);
  }
+ updateDigitButtons();
  updatePivotOptions();
 }
 function setStatus(msg,type=""){let e=$("status");e.textContent=msg;e.className="status "+type}
@@ -285,8 +325,6 @@ function setCell(i,n){
   grid[i]=n;
   notes[i].clear();
   if(n)removePlacedCandidateFromPeers(i,n);
-  currentDigit=n||0;
-  window.currentDigit=currentDigit;
  }
  render();
  if(!valid(grid))setStatus("Duplicate digit detected in a row, column or box.","bad");
@@ -294,30 +332,12 @@ function setCell(i,n){
 }
 for(let n=1;n<=9;n++){
  let b=document.createElement("button");
+ b.type="button";
  b.textContent=n;
- b.onclick=()=>{
-  currentDigit=n;
-  window.currentDigit=n;
-  if(selected>=0){
-   if(notesMode){
-    let i=selected;
-    if(!givens[i]&&!grid[i]){
-     saveUndo();
-     wrongCells.clear();
-     notes[i].has(n)?notes[i].delete(n):notes[i].add(n);
-     render();
-    }
-   }else{
-    if(!givens[selected])setCell(selected,n);
-    else render();
-   }
-  }else{
-   render();
-  }
- };
+ b.onclick=()=>selectOrToggleDigit(n);
  $("digits").append(b);
 }
-function load(str,statusMsg="Puzzle loaded. Select a cell to begin."){
+function load(str,statusMsg="Puzzle loaded. Select a digit first, then click a grid cell to begin."){
  grid=str.split("").map(x=>/[1-9]/.test(x)?+x:0);
  givens=grid.map(Boolean);
  notes=Array.from({length:81},()=>new Set());
@@ -554,8 +574,6 @@ $("clearBtn").onclick=()=>{
  wrongCells.clear();
  grid=grid.map((v,i)=>givens[i]?v:0);
  notes=Array.from({length:81},()=>new Set());
- currentDigit=(selected>=0&&grid[selected])?grid[selected]:0;
- window.currentDigit=currentDigit;
  render();
  setStatus("Your entries and pencil marks have been cleared.");
 };
@@ -565,8 +583,6 @@ $("eraseBtn").onclick=()=>{
   wrongCells.clear();
   grid[selected]=0;
   notes[selected].clear();
-  currentDigit=0;
-  window.currentDigit=0;
   render();
  }
 };
@@ -576,8 +592,6 @@ $("undoBtn").onclick=()=>{
   wrongCells.clear();
   grid=x.grid;
   notes=x.notes;
-  currentDigit=(selected>=0&&grid[selected])?grid[selected]:0;
-  window.currentDigit=currentDigit;
   render();
   setStatus("Last action undone.");
  }
@@ -585,7 +599,8 @@ $("undoBtn").onclick=()=>{
 $("notesBtn").onclick=()=>{
  notesMode=!notesMode;
  $("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");
- setStatus(notesMode?"Pencil mode is on. Choose a cell and a digit to toggle a note.":"Pencil mode is off.");
+ $("notesBtn").classList.toggle("primary",notesMode);
+ setStatus(notesMode?"Pencil mode is on. Select a digit first, then click cells to toggle notes.":"Pencil mode is off.");
 };
 $("checkBtn").onclick=()=>{
  wrongCells.clear();
@@ -652,19 +667,21 @@ document.addEventListener("keydown",e=>{
  }
  if(isModalOpen())return;
  if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
- if(e.key>="1"&&e.key<="9"&&selected>=0){
+ if(e.key>="1"&&e.key<="9"){
   let n=+e.key;
-  if(notesMode){
-   if(!givens[selected]&&!grid[selected]){
-    saveUndo();
-    wrongCells.clear();
-    notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n);
-    currentDigit=n;
-    window.currentDigit=n;
-    render();
+  if(selected>=0&&currentDigit===0){
+   if(notesMode){
+    if(!givens[selected]&&!grid[selected]){
+     saveUndo();
+     wrongCells.clear();
+     notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n);
+     render();
+    }
+   }else{
+    setCell(selected,n);
    }
   }else{
-   setCell(selected,n);
+   selectOrToggleDigit(n);
   }
  }else if(["Backspace","Delete"].includes(e.key)){
   $("eraseBtn").click();
@@ -682,8 +699,6 @@ document.addEventListener("keydown",e=>{
    if(e.key==="ArrowRight")c=Math.min(8,c+1);
    selected=r*9+c;
   }
-  currentDigit=grid[selected]||0;
-  window.currentDigit=currentDigit;
   render();
  }
 });
