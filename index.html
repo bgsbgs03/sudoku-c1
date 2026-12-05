@@ -12,9 +12,9 @@ main{width:100%;max-width:1180px;margin:20px auto;padding:0 16px 40px}.layout{di
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
 .panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
 button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
-button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button:disabled{opacity:.45;cursor:not-allowed}
+button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.controls select{flex:1;min-width:130px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:570px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
 .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
@@ -42,6 +42,21 @@ textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:9
 label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
 .info{background:#f5f8fd;border-radius:10px;padding:11px;font-size:13px;color:#4a5a72}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:430px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
+.modal h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
+.modal input[type=text]{width:100%;margin-top:6px}
+.modal-error{color:#b42318;font-size:13px;margin-top:6px;min-height:18px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.saved-list{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.saved-item:hover{background:var(--soft);border-color:var(--blue)}
+.saved-meta{min-width:0;flex:1}
+.saved-name{font-weight:700;color:var(--ink);word-break:break-word}
+.saved-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.saved-btns{display:flex;gap:6px;flex-shrink:0}
+.saved-btns button{padding:6px 10px;font-size:13px}
 @media(max-width:850px){
  .layout{grid-template-columns:minmax(0,1fr)}
  main{margin-top:12px;padding:0 12px 28px}
@@ -54,7 +69,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  main{padding-inline:8px}
  .panel{border-radius:12px;padding:11px;margin-bottom:11px}
  .controls{display:grid;grid-template-columns:1fr 1fr}
- .controls select{grid-column:1/-1;width:100%}
  .controls button{min-height:42px}
  .toolbar{gap:6px}
  .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
@@ -80,8 +94,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <div class="panel">
  <div class="rowline"><h2>Sudoku board</h2><span class="small" id="timer">00:00</span></div>
  <div class="controls">
-  <select id="puzzleSelect"><option value="easy">Sample — Easy</option><option value="medium">Sample — Medium</option><option value="hard">Sample — Hard</option><option value="empty">Empty grid</option></select>
-  <button class="primary" id="loadBtn">Load puzzle</button><button id="clearBtn">Clear entries</button>
+  <button id="emptyBtn">Empty grid</button>
+  <button class="primary" id="savePuzzleBtn">Save puzzle</button>
+  <button class="dark" id="openPuzzleBtn">Open Puzzle</button>
+  <button id="clearBtn">Clear entries</button>
  </div>
  <div id="board" aria-label="Sudoku grid"></div>
  <div class="digitbar" id="digits"></div>
@@ -125,7 +141,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <ul>
    <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
    <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
-   <li>Undo, erase, clear entries, puzzle import and copy.</li>
+   <li>Empty grid creation, named puzzle saving and loading, undo, erase, clear entries, puzzle import and copy.</li>
    <li>Logical hints, full solving trace and one-click solution.</li>
    <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
   </ul>
@@ -140,14 +156,38 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 </section>
 </div><footer>Sudoku Studio · Runs locally in your browser · No account or server required</footer>
 </main>
+
+<!-- Save Puzzle Modal -->
+<div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+ <div class="modal">
+  <h3 id="saveModalTitle">Save puzzle</h3>
+  <p class="small" style="margin:0">Enter a unique name to save the current puzzle so you can open it later.</p>
+  <label for="saveNameInput">Puzzle name</label>
+  <input type="text" id="saveNameInput" placeholder="e.g., Sunday Challenge #1" maxlength="60" autocomplete="off">
+  <div class="modal-error" id="saveModalError"></div>
+  <div class="modal-actions">
+   <button type="button" id="cancelSaveBtn">Cancel</button>
+   <button type="button" class="primary" id="confirmSaveBtn">Save</button>
+  </div>
+ </div>
+</div>
+
+<!-- Open Puzzle Modal -->
+<div class="modal-backdrop" id="openModal" role="dialog" aria-modal="true" aria-labelledby="openModalTitle">
+ <div class="modal">
+  <h3 id="openModalTitle">Open Puzzle</h3>
+  <p class="small" style="margin:0">Select a saved puzzle below to load it into the grid.</p>
+  <div class="saved-list" id="savedPuzzleList"></div>
+  <div class="modal-actions">
+   <button type="button" id="closeOpenBtn">Close</button>
+  </div>
+ </div>
+</div>
+
 <script>
 (()=>{
-const puzzles={
-easy:"530070000600195000098000060800060003400803001700020006060000280000419005000080079",
-medium:"000260701680070090190004500820100040004602900050003028009300074040050036703018000",
-hard:"000000010400000000020000000000050407008000300001090000300402000050100000000806000",
-empty:"0".repeat(81)
-};
+const STORAGE_KEY="sudoku_studio_saved_puzzles_v1";
+let memoryStore=[];
 let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
 let currentDigit=0;window.currentDigit=0;
 const $=id=>document.getElementById(id), board=$("board");
@@ -160,6 +200,32 @@ function saveUndo(){undoStack.push({grid:grid.slice(),notes:notes.map(x=>new Set
 function removePlacedCandidateFromPeers(i,n){
  for(const peer of peers(i)) notes[peer].delete(n);
 }
+
+// Saved puzzles storage helpers
+function getSavedPuzzles(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw)return [];
+  const parsed=JSON.parse(raw);
+  return Array.isArray(parsed)?parsed:[];
+ }catch(_){
+  return memoryStore.slice();
+ }
+}
+function setSavedPuzzles(list){
+ memoryStore=list.slice();
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
+ }catch(_){}
+}
+function closeModals(){
+ $("saveModal").classList.remove("open");
+ $("openModal").classList.remove("open");
+}
+function isModalOpen(){
+ return $("saveModal").classList.contains("open")||$("openModal").classList.contains("open");
+}
+
 function render(){
  board.innerHTML="";
  let bad=conflicts(grid);
@@ -248,7 +314,7 @@ for(let n=1;n<=9;n++){
  };
  $("digits").append(b);
 }
-function load(str){
+function load(str,statusMsg="Puzzle loaded. Select a cell to begin."){
  grid=str.split("").map(x=>/[1-9]/.test(x)?+x:0);
  givens=grid.map(Boolean);
  notes=Array.from({length:81},()=>new Set());
@@ -259,11 +325,147 @@ function load(str){
  wrongCells.clear();
  render();
  $("puzzleText").value=str;
- setStatus("Puzzle loaded. Select a cell to begin.");
+ setStatus(statusMsg);
  timerSeconds=0;
  updateTimer();
 }
-$("loadBtn").onclick=()=>load(puzzles[$("puzzleSelect").value]);
+function loadSavedPuzzle(puzzle){
+ grid=puzzle.grid.slice();
+ givens=Array.isArray(puzzle.givens)?puzzle.givens.slice():grid.map(Boolean);
+ notes=Array.isArray(puzzle.notes)
+  ?puzzle.notes.map(arr=>new Set(arr))
+  :Array.from({length:81},()=>new Set());
+ selected=-1;
+ currentDigit=0;
+ window.currentDigit=0;
+ undoStack=[];
+ wrongCells.clear();
+ timerSeconds=typeof puzzle.timerSeconds==="number"?puzzle.timerSeconds:0;
+ updateTimer();
+ $("puzzleText").value=givens.some(Boolean)
+  ?givens.map((g,i)=>g?grid[i]:0).join("")
+  :grid.map(x=>x||0).join("");
+ render();
+ closeModals();
+ setStatus(`Opened saved puzzle "${puzzle.name}".`,"good");
+}
+
+// Empty grid button
+$("emptyBtn").onclick=()=>{
+ load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
+};
+
+// Save puzzle button & modal logic
+$("savePuzzleBtn").onclick=()=>{
+ if(!grid.some(Boolean)){
+  setStatus("Cannot save an empty grid. Enter at least one number first.","bad");
+  return;
+ }
+ $("saveNameInput").value="";
+ $("saveModalError").textContent="";
+ $("saveModal").classList.add("open");
+ setTimeout(()=>$("saveNameInput").focus(),20);
+};
+function handleConfirmSave(){
+ const name=$("saveNameInput").value.trim();
+ if(!name){
+  $("saveModalError").textContent="Please enter a unique name for this puzzle.";
+  $("saveNameInput").focus();
+  return;
+ }
+ const list=getSavedPuzzles();
+ if(list.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+  $("saveModalError").textContent="A puzzle with this name already exists. Please choose a unique name.";
+  $("saveNameInput").focus();
+  return;
+ }
+ const savedGivens=givens.some(Boolean)?givens.slice():grid.map(Boolean);
+ const entry={
+  id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  name,
+  grid:grid.slice(),
+  givens:savedGivens,
+  notes:notes.map(s=>[...s]),
+  timerSeconds,
+  savedAt:new Date().toLocaleString()
+ };
+ list.unshift(entry);
+ setSavedPuzzles(list);
+ closeModals();
+ setStatus(`Saved puzzle "${name}".`,"good");
+}
+$("confirmSaveBtn").onclick=handleConfirmSave;
+$("cancelSaveBtn").onclick=closeModals;
+$("saveNameInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  handleConfirmSave();
+ }
+});
+
+// Open Puzzle button & modal logic
+function renderSavedList(){
+ const container=$("savedPuzzleList");
+ const list=getSavedPuzzles();
+ container.innerHTML="";
+ if(!list.length){
+  const empty=document.createElement("div");
+  empty.className="info";
+  empty.textContent='No saved puzzles found. Click "Save puzzle" to store your current grid.';
+  container.append(empty);
+  return;
+ }
+ list.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="saved-item";
+  const filledCount=Array.isArray(item.grid)?item.grid.filter(Boolean).length:0;
+  const clueCount=Array.isArray(item.givens)?item.givens.filter(Boolean).length:filledCount;
+  const meta=document.createElement("div");
+  meta.className="saved-meta";
+  const title=document.createElement("div");
+  title.className="saved-name";
+  title.textContent=item.name;
+  const sub=document.createElement("div");
+  sub.className="saved-sub";
+  sub.textContent=`${clueCount} clues · ${filledCount}/81 filled${item.savedAt?` · ${item.savedAt}`:""}`;
+  meta.append(title,sub);
+
+  const btns=document.createElement("div");
+  btns.className="saved-btns";
+  const openBtn=document.createElement("button");
+  openBtn.type="button";
+  openBtn.className="primary";
+  openBtn.textContent="Open";
+  openBtn.onclick=e=>{
+   e.stopPropagation();
+   loadSavedPuzzle(item);
+  };
+  const delBtn=document.createElement("button");
+  delBtn.type="button";
+  delBtn.className="danger";
+  delBtn.textContent="Delete";
+  delBtn.title="Delete saved puzzle";
+  delBtn.onclick=e=>{
+   e.stopPropagation();
+   const updated=getSavedPuzzles().filter(p=>p.id!==item.id);
+   setSavedPuzzles(updated);
+   renderSavedList();
+  };
+  btns.append(openBtn,delBtn);
+
+  row.append(meta,btns);
+  row.onclick=()=>loadSavedPuzzle(item);
+  container.append(row);
+ });
+}
+$("openPuzzleBtn").onclick=()=>{
+ renderSavedList();
+ $("openModal").classList.add("open");
+};
+$("closeOpenBtn").onclick=closeModals;
+$("saveModal").addEventListener("click",e=>{if(e.target===$("saveModal"))closeModals()});
+$("openModal").addEventListener("click",e=>{if(e.target===$("openModal"))closeModals()});
+
 $("clearBtn").onclick=()=>{
  saveUndo();
  wrongCells.clear();
@@ -361,6 +563,11 @@ $("importBtn").onclick=()=>{
 };
 $("copyBtn").onclick=()=>{let s=grid.map(x=>x||0).join("");navigator.clipboard?.writeText(s).then(()=>setStatus("Current grid copied to clipboard."),()=>setStatus(s))};
 document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&isModalOpen()){
+  closeModals();
+  return;
+ }
+ if(isModalOpen())return;
  if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
  if(e.key>="1"&&e.key<="9"&&selected>=0){
   let n=+e.key;
@@ -506,6 +713,6 @@ $("runDualBtn").onclick=()=>{
  [...bSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-blue")});
  [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
 };
-load(puzzles.easy);
+load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
 })();
 </script></body></html>
