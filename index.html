@@ -7,16 +7,18 @@
 <style>
 :root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(18px,calc((100% - 1180px)/2));}
+header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(24px,calc((100% - 1520px)/2));}
 header h1{margin:0;font-size:clamp(23px,4vw,32px)}header p{margin:5px 0 0;color:#dce8fa}
-main{width:100%;max-width:1180px;margin:20px auto;padding:0 16px 40px}.layout{display:grid;grid-template-columns:minmax(0, minmax(300px,570px)) minmax(0,1fr);gap:18px;align-items:start}
+main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 40px}
+.layout{display:grid;grid-template-columns:calc(70% - 9px) calc(30% - 9px);gap:18px;align-items:start}
+.layout>section{min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
 .panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
 button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
 button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:570px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:620px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
 .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
 .cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
@@ -31,10 +33,12 @@ select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9
 .cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
 .cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
 .cell .value{pointer-events:none}
-.digitbar{justify-content:center;margin-top:13px}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
+.digitbar{justify-content:center;width:100%;max-width:620px;margin:13px auto 0}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
+.board-actions{justify-content:center;align-items:center;width:100%;max-width:620px;margin:12px auto 0;gap:8px}
+.board-actions button{flex:1 1 auto;min-height:40px;padding:9px 12px;white-space:nowrap;text-align:center}
 .small{font-size:12px;color:var(--muted)}.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
-.tabs{border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{background:transparent;border-radius:8px 8px 0 0;color:var(--muted)}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
-.tabpane{display:none}.tabpane.active{display:block}.trace{max-height:390px;overflow:auto;padding-right:4px}
+.tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{flex:1 1 auto;background:transparent;border-radius:8px 8px 0 0;color:var(--muted);padding:8px 8px;font-size:13.5px}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
+.tabpane{display:none}.tabpane.active{display:block}.trace{max-height:440px;overflow:auto;padding-right:4px}
 .trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
 .trackbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.trackbox.blue{border-left:5px solid var(--blue)}.trackbox.orange{border-left:5px solid var(--orange)}
 .trackbox h3{margin:0 0 6px;font-size:15px}.trackbox.blue h3{color:var(--blue)}.trackbox.orange h3{color:var(--orange)}
@@ -102,8 +106,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div id="board" aria-label="Sudoku grid"></div>
  <div class="digitbar" id="digits"></div>
- <div class="toolbar" style="justify-content:center;margin-top:10px">
-  <button id="notesBtn">Pencil marks: Off</button><button id="eraseBtn">Erase</button><button id="undoBtn">Undo</button><button id="checkBtn">Check board</button>
+ <div class="toolbar board-actions">
+  <button id="notesBtn">Pencil marks: Off</button>
+  <button id="eraseBtn">Erase</button>
+  <button id="undoBtn">Undo</button>
+  <button id="checkBtn">Check board</button>
+  <button class="primary" id="revealCandidates">Auto Pencil</button>
  </div>
  <div class="status" id="status">Select a digit first, then click a grid cell to enter it. Click the digit again to deselect.</div>
 </div>
@@ -150,10 +158,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="info"><b>Dual-Coloring reference:</b> The implementation follows the four-step process in your PDF: pivot selection and two-candidate split (page 1), three resolution conditions (page 2), convergence example (pages 3–4), contradiction example and pivot-selection tips (page 5).</div>
   <p class="small">Note: the dual-track engine deliberately limits chain propagation to forced naked/hidden singles, matching the guide’s “Forced Singles Only” instruction. It reports only deductions established by these propagation rules; it does not claim to implement every advanced Sudoku chain technique.</p>
  </div>
-</div>
-<div class="panel">
- <h2>Quick controls</h2><p class="small">Select a digit (1–9) first, then click any grid cell to enter it. Click the same digit again to deselect and remove all grid highlights. Press Backspace/Delete to erase, or N to toggle pencil marks.</p>
- <div class="toolbar"><button id="restartTimer">Reset timer</button><button class="primary" id="revealCandidates">Auto pencil</button></div>
 </div>
 </section>
 </div><footer>Sudoku Studio · Cloud database powered by Supabase</footer>
@@ -704,7 +708,7 @@ document.addEventListener("keydown",e=>{
 });
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpane").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))});
 function updateTimer(){let m=String(Math.floor(timerSeconds/60)).padStart(2,"0"),s=String(timerSeconds%60).padStart(2,"0");$("timer").textContent=m+":"+s}
-timerInterval=setInterval(()=>{timerSeconds++;updateTimer()},1000);$("restartTimer").onclick=()=>{timerSeconds=0;updateTimer()};
+timerInterval=setInterval(()=>{timerSeconds++;updateTimer()},1000);
 $("revealCandidates").onclick=()=>{
  for(let i=0;i<81;i++) notes[i]=grid[i]?new Set():new Set(candidates(grid,i));
  render();
