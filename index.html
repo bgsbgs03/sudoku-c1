@@ -17,7 +17,7 @@ main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 36px}
 .panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
 button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
 button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
+select,input[type=text],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
 
 /* Centered top heading & 4 controls */
 .board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:580px;margin:0 auto 12px;text-align:center}
@@ -91,9 +91,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 
 .modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
+#deletePinModal{z-index:110}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:450px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
 .modal h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
-.modal input[type=text]{width:100%;margin-top:6px}
+.modal input[type=text],.modal input[type=password]{width:100%;margin-top:6px}
 .modal-error{color:#b42318;font-size:13px;margin-top:6px;min-height:18px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .saved-list{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
@@ -248,6 +249,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
 </div>
 
+<!-- Delete Puzzle PIN Modal -->
+<div class="modal-backdrop" id="deletePinModal" role="dialog" aria-modal="true" aria-labelledby="deletePinModalTitle">
+ <div class="modal">
+  <h3 id="deletePinModalTitle">Pin to Delete Puzzle</h3>
+  <p class="small" id="deletePinPromptText" style="margin:0">Enter the PIN to delete this saved puzzle.</p>
+  <label for="deletePinInput">Pin to Delete Puzzle</label>
+  <input type="password" id="deletePinInput" inputmode="numeric" placeholder="Enter PIN" autocomplete="off">
+  <div class="modal-error" id="deletePinError"></div>
+  <div class="modal-actions">
+   <button type="button" id="cancelDeletePinBtn">Cancel</button>
+   <button type="button" class="danger" id="confirmDeletePinBtn">Delete</button>
+  </div>
+ </div>
+</div>
+
 <script>
 (()=>{
 // ============================================================================
@@ -256,6 +272,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 const SUPABASE_URL = "https://bpidgrzezhmgirtnmcfj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__dQkJ1Qk2WCijJV7lTEeYA_Vv5Bwso5";
 const SUPABASE_TABLE = "saved_puzzles";
+const DELETE_PIN_RPC = "delete_saved_puzzle_with_pin";
 
 const isSupabaseConfigured =
  SUPABASE_URL.startsWith("http") &&
@@ -269,6 +286,7 @@ const db = (isSupabaseConfigured && window.supabase)
 
 let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
 let currentDigit=0;window.currentDigit=0;
+let pendingDeletePuzzle=null;
 const $=id=>document.getElementById(id), board=$("board");
 const peers=i=>{let r=Math.floor(i/9),c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let rr=br;rr<br+3;rr++)for(let cc=bc;cc<bc+3;cc++)s.add(rr*9+cc);s.delete(i);return [...s]};
 const rc=i=>`R${Math.floor(i/9)+1}C${i%9+1}`;
@@ -280,12 +298,17 @@ function removePlacedCandidateFromPeers(i,n){
  for(const peer of peers(i)) notes[peer].delete(n);
 }
 
+function closeDeletePinModal(){
+ $("deletePinModal").classList.remove("open");
+ pendingDeletePuzzle=null;
+}
 function closeModals(){
+ closeDeletePinModal();
  $("saveModal").classList.remove("open");
  $("openModal").classList.remove("open");
 }
 function isModalOpen(){
- return $("saveModal").classList.contains("open")||$("openModal").classList.contains("open");
+ return $("deletePinModal").classList.contains("open")||$("saveModal").classList.contains("open")||$("openModal").classList.contains("open");
 }
 
 function updateDigitButtons(){
@@ -529,6 +552,74 @@ $("saveNameInput").addEventListener("keydown",e=>{
  }
 });
 
+// Delete Puzzle PIN verification against Supabase database
+function openDeletePinModal(item){
+ pendingDeletePuzzle=item;
+ $("deletePinPromptText").textContent=`Enter the PIN stored in Supabase to delete "${item.name}".`;
+ $("deletePinInput").value="";
+ $("deletePinError").textContent="";
+ $("deletePinModal").classList.add("open");
+ setTimeout(()=>$("deletePinInput").focus(),20);
+}
+
+async function handleConfirmDeletePin(){
+ if(!pendingDeletePuzzle)return;
+ const enteredPin=$("deletePinInput").value.trim();
+ if(!enteredPin){
+  $("deletePinError").textContent="Please enter the PIN to delete this puzzle.";
+  $("deletePinInput").focus();
+  return;
+ }
+ if(!db){
+  $("deletePinError").textContent="Supabase client is not configured.";
+  return;
+ }
+
+ const confirmBtn=$("confirmDeletePinBtn");
+ const cancelBtn=$("cancelDeletePinBtn");
+ const targetItem=pendingDeletePuzzle;
+ confirmBtn.disabled=true;
+ cancelBtn.disabled=true;
+ confirmBtn.textContent="Verifying...";
+ $("deletePinError").textContent="";
+
+ try{
+  const {data:isDeleted,error:rpcErr}=await db.rpc(DELETE_PIN_RPC,{
+   p_id:String(targetItem.id),
+   p_pin:enteredPin
+  });
+
+  if(rpcErr)throw rpcErr;
+
+  if(!isDeleted){
+   $("deletePinError").textContent="Incorrect PIN. Failed to delete puzzle.";
+   $("deletePinInput").select();
+   $("deletePinInput").focus();
+   return;
+  }
+
+  closeDeletePinModal();
+  setStatus(`Deleted saved puzzle "${targetItem.name}".`,"good");
+  await renderSavedList();
+ }catch(err){
+  console.error("Supabase delete error:",err);
+  $("deletePinError").textContent="Failed to delete puzzle: "+(err?.message||"Database verification error.");
+ }finally{
+  confirmBtn.disabled=false;
+  cancelBtn.disabled=false;
+  confirmBtn.textContent="Delete";
+ }
+}
+
+$("confirmDeletePinBtn").onclick=handleConfirmDeletePin;
+$("cancelDeletePinBtn").onclick=closeDeletePinModal;
+$("deletePinInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  handleConfirmDeletePin();
+ }
+});
+
 // Open Puzzle button & Supabase retrieval
 async function renderSavedList(){
  const container=$("savedPuzzleList");
@@ -588,23 +679,9 @@ async function renderSavedList(){
    delBtn.className="danger";
    delBtn.textContent="Delete";
    delBtn.title="Delete saved puzzle";
-   delBtn.onclick=async e=>{
+   delBtn.onclick=e=>{
     e.stopPropagation();
-    delBtn.disabled=true;
-    delBtn.textContent="…";
-    try{
-     const {error:delErr}=await db
-      .from(SUPABASE_TABLE)
-      .delete()
-      .eq("id",item.id);
-     if(delErr)throw delErr;
-     await renderSavedList();
-    }catch(err){
-     console.error("Supabase delete error:",err);
-     delBtn.disabled=false;
-     delBtn.textContent="Delete";
-     alert("Could not delete puzzle: "+(err?.message||"Permission denied or network error."));
-    }
+    openDeletePinModal(item);
    };
 
    btns.append(openBtn,delBtn);
@@ -626,6 +703,7 @@ $("refreshSavedBtn").onclick=renderSavedList;
 $("closeOpenBtn").onclick=closeModals;
 $("saveModal").addEventListener("click",e=>{if(e.target===$("saveModal"))closeModals()});
 $("openModal").addEventListener("click",e=>{if(e.target===$("openModal"))closeModals()});
+$("deletePinModal").addEventListener("click",e=>{if(e.target===$("deletePinModal"))closeDeletePinModal()});
 
 $("clearBtn").onclick=()=>{
  saveUndo();
@@ -720,7 +798,11 @@ $("importBtn").onclick=()=>{
 $("copyBtn").onclick=()=>{let s=grid.map(x=>x||0).join("");navigator.clipboard?.writeText(s).then(()=>setStatus("Current grid copied to clipboard."),()=>setStatus(s))};
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&isModalOpen()){
-  closeModals();
+  if($("deletePinModal").classList.contains("open")){
+   closeDeletePinModal();
+  }else{
+   closeModals();
+  }
   return;
  }
  if(isModalOpen())return;
