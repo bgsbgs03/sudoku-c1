@@ -6,20 +6,30 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(24px,calc((100% - 1520px)/2));}
-header h1{margin:0;font-size:clamp(23px,4vw,32px)}header p{margin:5px 0 0;color:#dce8fa}
-main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 40px}
-.layout{display:grid;grid-template-columns:calc(70% - 9px) calc(30% - 9px);gap:18px;align-items:start}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:16px max(24px,calc((100% - 1520px)/2));flex-shrink:0}
+header h1{margin:0;font-size:clamp(22px,3.2vw,28px)}header p{margin:3px 0 0;color:#dce8fa;font-size:14px}
+main{width:100%;max-width:1520px;margin:14px auto;padding:0 24px 12px}
+.layout{display:grid;grid-template-columns:calc(70% - 9px) calc(30% - 9px);gap:18px;align-items:stretch}
 .layout>section{min-width:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
-.panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:14px}
+.panel h2{font-size:18px;margin:0 0 10px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:8px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
 button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:8px 9px;background:white;color:var(--ink);max-width:100%}
+
+/* Centered top heading & 4 controls */
+.board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:620px;margin:0 auto 10px;text-align:center;flex-shrink:0}
+.board-header h2{margin:0}
+.timer-badge{font-size:13px;font-weight:700;color:var(--muted);background:#edf3fc;padding:3px 10px;border-radius:999px}
+.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;max-width:620px;margin:0 auto 10px;flex-shrink:0}
+.controls button{flex:1 1 auto;min-height:38px;padding:8px 12px;white-space:nowrap;text-align:center}
+
+/* Board & square aspect ratio container */
+.board-wrap{display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
 #board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:620px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
-.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(16px,2.6vw,24px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
 .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
 .cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #243b60}
@@ -29,24 +39,66 @@ select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9
 .cell.same{background:#dceafe}
 .cell.conflict{background:#ffe0e0;color:#b42318}
 .cell.hint{box-shadow:inset 0 0 0 3px #f5b942}.cell.track-blue{background:#e1edff!important;color:#174ea6}.cell.track-orange{background:#fff0df!important;color:#a84b08}
-.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.6vw,14px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
+.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(9px,1.3vw,13px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
 .cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
 .cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
 .cell .value{pointer-events:none}
-.digitbar{justify-content:center;width:100%;max-width:620px;margin:13px auto 0}.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
-.board-actions{justify-content:center;align-items:center;width:100%;max-width:620px;margin:12px auto 0;gap:8px}
-.board-actions button{flex:1 1 auto;min-height:40px;padding:9px 12px;white-space:nowrap;text-align:center}
-.small{font-size:12px;color:var(--muted)}.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
-.tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}.tabs button{flex:1 1 auto;background:transparent;border-radius:8px 8px 0 0;color:var(--muted);padding:8px 8px;font-size:13.5px}.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
-.tabpane{display:none}.tabpane.active{display:block}.trace{max-height:440px;overflow:auto;padding-right:4px}
-.trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
+
+/* Centered digits, 5 bottom buttons, and centered status info */
+.digitbar{justify-content:center;width:100%;max-width:620px;margin:10px auto 0;flex-shrink:0}
+.digitbar button{width:38px;height:38px;padding:0;font-size:17px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}
+.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
+.board-actions{justify-content:center;align-items:center;width:100%;max-width:620px;margin:10px auto 0;gap:8px;flex-shrink:0}
+.board-actions button{flex:1 1 auto;min-height:38px;padding:8px 10px;white-space:nowrap;text-align:center}
+#status{width:100%;max-width:620px;margin:10px auto 0;text-align:center;flex-shrink:0}
+
+.small{font-size:12px;color:var(--muted)}
+.status{padding:8px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}
+.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
+
+/* Tabs & Right Help Panel */
+.tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-shrink:0}
+.tabs button{flex:1 1 auto;background:transparent;border-radius:8px 8px 0 0;color:var(--muted);padding:8px 8px;font-size:13.5px}
+.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
+.tabpane{display:none}
+.tabpane.active{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.trace{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:6px}
+.trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff;cursor:pointer}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
+
+/* Dual-Coloring Loop fixed header + dedicated scrollable info region */
+.dual-top{flex-shrink:0}
+.dual-scroll{flex:1;min-height:0;overflow-y:scroll;padding-right:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar{width:7px}
+.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track{background:#eef3fa;border-radius:6px}
+.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb{background:#b8c7de;border-radius:6px}
+.dual-scroll::-webkit-scrollbar-thumb:hover,.trace::-webkit-scrollbar-thumb:hover,.howto-scroll::-webkit-scrollbar-thumb:hover{background:#8fa6c9}
+.howto-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+
 .trackbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.trackbox.blue{border-left:5px solid var(--blue)}.trackbox.orange{border-left:5px solid var(--orange)}
 .trackbox h3{margin:0 0 6px;font-size:15px}.trackbox.blue h3{color:var(--blue)}.trackbox.orange h3{color:var(--orange)}
 .rowline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical}
+textarea{width:100%;min-height:52px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;resize:vertical}
 label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
-.info{background:#f5f8fd;border-radius:10px;padding:11px;font-size:13px;color:#4a5a72}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+.info{background:#f5f8fd;border-radius:10px;padding:10px 11px;font-size:13px;color:#4a5a72}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 12px 10px;flex-shrink:0}
+
+/* Fixed viewport height on desktop & large screens so 70% and 30% sections share exact equal fixed height */
+@media(min-width:851px){
+ html,body{height:100vh;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ main{flex:1;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+ .layout{flex:1;min-height:0;height:100%;grid-template-rows:100%;overflow:hidden}
+ .puzzle-col,.help-col{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ .board-panel{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:12px;overflow:hidden}
+ .board-wrap{flex:1;min-height:0}
+ #board{width:auto;height:100%;max-width:min(100%,620px);max-height:620px;aspect-ratio:1}
+ .import-panel{flex-shrink:0;margin-bottom:0;padding:12px 16px}
+ .import-panel h2{font-size:16px;margin-bottom:4px}
+ .import-panel p.small{margin:0 0 6px}
+ .import-panel textarea{min-height:42px;height:42px;resize:none}
+ .help-panel{flex:1;height:100%;min-height:0;margin-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+}
+
 .modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:450px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
@@ -68,6 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  .panel{padding:13px}
  header{padding:18px 14px}
  #board{max-width:min(100%,570px)}
+ .dual-scroll{max-height:380px}
 }
 @media(max-width:520px){
  body{font-size:14px}
@@ -95,16 +148,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <header><h1>Sudoku Studio</h1><p>Play • Practice • Understand the logic • Solve difficult puzzles</p></header>
 <main>
 <div class="layout">
-<section>
-<div class="panel">
- <div class="rowline"><h2>Sudoku board</h2><span class="small" id="timer">00:00</span></div>
+<section class="puzzle-col">
+<div class="panel board-panel">
+ <div class="board-header">
+  <h2>Sudoku board</h2>
+  <span class="timer-badge" id="timer">00:00</span>
+ </div>
  <div class="controls">
   <button id="emptyBtn">Empty grid</button>
   <button class="primary" id="savePuzzleBtn">Save puzzle</button>
   <button class="dark" id="openPuzzleBtn">Open Puzzle</button>
   <button id="clearBtn">Clear entries</button>
  </div>
- <div id="board" aria-label="Sudoku grid"></div>
+ <div class="board-wrap">
+  <div id="board" aria-label="Sudoku grid"></div>
+ </div>
  <div class="digitbar" id="digits"></div>
  <div class="toolbar board-actions">
   <button id="notesBtn">Pencil marks: Off</button>
@@ -115,53 +173,63 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div class="status" id="status">Select a digit first, then click a grid cell to enter it. Click the digit again to deselect.</div>
 </div>
-<div class="panel">
+<div class="panel import-panel">
  <h2>Enter or paste a puzzle</h2>
  <p class="small">Enter 81 digits in row order. Use 0 or . for empty cells. You can also edit the grid directly.</p>
  <textarea id="puzzleText" placeholder="Example: 530070000600195000..."></textarea>
  <div class="toolbar" style="margin-top:8px"><button class="primary" id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
 </div>
 </section>
-<section>
-<div class="panel">
+<section class="help-col">
+<div class="panel help-panel">
  <div class="tabs">
   <button class="active" data-tab="solver">General solver</button>
   <button data-tab="dual">Dual-Coloring Loop</button>
   <button data-tab="howto">How to use</button>
  </div>
  <div class="tabpane active" id="solver">
-  <h2>General solver & step trace</h2>
-  <p class="small">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
-  <div class="toolbar"><button class="primary" id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button class="dark" id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
-  <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
+  <div style="flex-shrink:0">
+   <h2>General solver & step trace</h2>
+   <p class="small" style="margin-top:0">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
+   <div class="toolbar"><button class="primary" id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button class="dark" id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
+   <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
+  </div>
   <div class="trace" id="traceList"></div>
  </div>
  <div class="tabpane" id="dual">
-  <h2>Dual-Coloring Contradiction Loop</h2>
-  <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
-  <label for="pivotSelect">Pivot cell</label><select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
-  <div class="toolbar" style="margin-top:9px"><button class="primary" id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
-  <div id="dualResult" class="status">Select a pivot and run the analysis. High-density pivots are preferred, as described in your guide.</div>
-  <div id="dualTracks"></div>
-  <div class="info" style="margin-top:12px"><b>Resolution rules from your guide</b><br>1. Convergence: both tracks prove the same digit in the same cell.<br>2. Contradiction: a track creates a duplicate or a cell with zero candidates; the other track is proven.<br>3. Mutual elimination: both tracks eliminate the same candidate from a shared cell.</div>
+  <div class="dual-top">
+   <h2>Dual-Coloring Contradiction Loop</h2>
+   <label for="pivotSelect">Pivot cell</label>
+   <select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
+   <div class="toolbar" style="margin-top:9px"><button class="primary" id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
+  </div>
+  <div class="dual-scroll">
+   <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
+   <div id="dualResult" class="status">Select a pivot and run the analysis. High-density pivots are preferred, as described in your guide.</div>
+   <div id="dualTracks"></div>
+   <div class="info" style="margin-top:12px"><b>Resolution rules from your guide</b><br>1. Convergence: both tracks prove the same digit in the same cell.<br>2. Contradiction: a track creates a duplicate or a cell with zero candidates; the other track is proven.<br>3. Mutual elimination: both tracks eliminate the same candidate from a shared cell.</div>
+  </div>
  </div>
  <div class="tabpane" id="howto">
-  <h2>Game features</h2>
-  <ul>
-   <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
-   <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
-   <li>Cloud-synced puzzle library via Supabase: save puzzles with a unique name and open them from any device.</li>
-   <li>Undo, erase, clear entries, puzzle import and copy.</li>
-   <li>Logical hints, full solving trace and one-click solution.</li>
-   <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
-  </ul>
-  <div class="info"><b>Dual-Coloring reference:</b> The implementation follows the four-step process in your PDF: pivot selection and two-candidate split (page 1), three resolution conditions (page 2), convergence example (pages 3–4), contradiction example and pivot-selection tips (page 5).</div>
-  <p class="small">Note: the dual-track engine deliberately limits chain propagation to forced naked/hidden singles, matching the guide’s “Forced Singles Only” instruction. It reports only deductions established by these propagation rules; it does not claim to implement every advanced Sudoku chain technique.</p>
+  <div class="howto-scroll">
+   <h2>Game features</h2>
+   <ul>
+    <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
+    <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
+    <li>Cloud-synced puzzle library via Supabase: save puzzles with a unique name and open them from any device.</li>
+    <li>Undo, erase, clear entries, puzzle import and copy.</li>
+    <li>Logical hints, full solving trace and one-click solution.</li>
+    <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
+   </ul>
+   <div class="info"><b>Dual-Coloring reference:</b> The implementation follows the four-step process in your PDF: pivot selection and two-candidate split (page 1), three resolution conditions (page 2), convergence example (pages 3–4), contradiction example and pivot-selection tips (page 5).</div>
+   <p class="small">Note: the dual-track engine deliberately limits chain propagation to forced naked/hidden singles, matching the guide’s “Forced Singles Only” instruction. It reports only deductions established by these propagation rules; it does not claim to implement every advanced Sudoku chain technique.</p>
+  </div>
  </div>
 </div>
 </section>
-</div><footer>Sudoku Studio · Cloud database powered by Supabase</footer>
+</div>
 </main>
+<footer>Sudoku Studio · Cloud database powered by Supabase</footer>
 
 <!-- Save Puzzle Modal -->
 <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
@@ -418,7 +486,6 @@ async function handleConfirmSave(){
  $("saveModalError").textContent="";
 
  try{
-  // Check if name already exists (case-insensitive)
   const {data:existing,error:checkErr}=await db
    .from(SUPABASE_TABLE)
    .select("id")
@@ -811,6 +878,7 @@ $("runDualBtn").onclick=()=>{
  }
  $("dualResult").textContent=result.join(" ");
  $("dualTracks").innerHTML="";$("dualTracks").append(trackText("Blue",blue),trackText("Orange",orange));
+ const dualScroll=document.querySelector(".dual-scroll");if(dualScroll)dualScroll.scrollTop=0;
  let bSet=new Set(blue.steps.map(s=>s.i)),oSet=new Set(orange.steps.map(s=>s.i));render();
  [...bSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-blue")});
  [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
