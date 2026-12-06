@@ -223,9 +223,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
  <div class="modal">
   <h3 id="saveModalTitle">Save puzzle</h3>
-  <p class="small" style="margin:0">Enter a unique name to save this puzzle to the shared database so anyone can open it on any device.</p>
+  <p class="small" style="margin:0">Enter a unique name and the database PIN to save this puzzle.</p>
   <label for="saveNameInput">Puzzle name</label>
   <input type="text" id="saveNameInput" placeholder="e.g., Sunday Challenge #1" maxlength="60" autocomplete="off">
+  <label for="savePinInput">Pin to Save Puzzle</label>
+  <input type="password" id="savePinInput" inputmode="numeric" placeholder="Enter PIN" autocomplete="off">
   <div class="modal-error" id="saveModalError"></div>
   <div class="modal-actions">
    <button type="button" id="cancelSaveBtn">Cancel</button>
@@ -272,6 +274,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 const SUPABASE_URL = "https://bpidgrzezhmgirtnmcfj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__dQkJ1Qk2WCijJV7lTEeYA_Vv5Bwso5";
 const SUPABASE_TABLE = "saved_puzzles";
+const SAVE_PIN_RPC = "save_saved_puzzle_with_pin";
 const DELETE_PIN_RPC = "delete_saved_puzzle_with_pin";
 
 const isSupabaseConfigured =
@@ -461,7 +464,7 @@ $("emptyBtn").onclick=()=>{
  load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
 };
 
-// Save puzzle button & Supabase persistence
+// Save puzzle button & Supabase PIN-verified persistence
 $("savePuzzleBtn").onclick=()=>{
  if(!db){
   setStatus("Supabase is not configured yet. Add your SUPABASE_URL and SUPABASE_ANON_KEY in the HTML script.","bad");
@@ -472,6 +475,7 @@ $("savePuzzleBtn").onclick=()=>{
   return;
  }
  $("saveNameInput").value="";
+ $("savePinInput").value="";
  $("saveModalError").textContent="";
  $("saveModal").classList.add("open");
  setTimeout(()=>$("saveNameInput").focus(),20);
@@ -488,47 +492,43 @@ async function handleConfirmSave(){
   $("saveNameInput").focus();
   return;
  }
+ const enteredPin=$("savePinInput").value.trim();
+ if(!enteredPin){
+  $("saveModalError").textContent="Please enter the PIN to save this puzzle.";
+  $("savePinInput").focus();
+  return;
+ }
  const saveBtn=$("confirmSaveBtn");
  const cancelBtn=$("cancelSaveBtn");
  saveBtn.disabled=true;
  cancelBtn.disabled=true;
- saveBtn.textContent="Saving...";
+ saveBtn.textContent="Verifying...";
  $("saveModalError").textContent="";
 
  try{
-  const {data:existing,error:checkErr}=await db
-   .from(SUPABASE_TABLE)
-   .select("id")
-   .ilike("name",name)
-   .limit(1);
+  const savedGivens=givens.some(Boolean)?givens.slice():grid.map(Boolean);
+  const {data:saveStatus,error:rpcErr}=await db.rpc(SAVE_PIN_RPC,{
+   p_name:name,
+   p_grid:grid.slice(),
+   p_givens:savedGivens,
+   p_notes:notes.map(s=>[...s]),
+   p_timer_seconds:timerSeconds,
+   p_pin:enteredPin
+  });
 
-  if(checkErr)throw checkErr;
-  if(existing&&existing.length>0){
-   $("saveModalError").textContent="A puzzle with this name already exists. Please choose a unique name.";
-   $("saveNameInput").focus();
+  if(rpcErr)throw rpcErr;
+
+  if(saveStatus==="INVALID_PIN"){
+   $("saveModalError").textContent="Incorrect PIN. Failed to save puzzle.";
+   $("savePinInput").select();
+   $("savePinInput").focus();
    return;
   }
 
-  const savedGivens=givens.some(Boolean)?givens.slice():grid.map(Boolean);
-  const payload={
-   name,
-   grid:grid.slice(),
-   givens:savedGivens,
-   notes:notes.map(s=>[...s]),
-   timer_seconds:timerSeconds
-  };
-
-  const {error:insertErr}=await db
-   .from(SUPABASE_TABLE)
-   .insert([payload]);
-
-  if(insertErr){
-   if(insertErr.code==="23505"){
-    $("saveModalError").textContent="A puzzle with this name already exists. Please choose a unique name.";
-    $("saveNameInput").focus();
-    return;
-   }
-   throw insertErr;
+  if(saveStatus==="DUPLICATE_NAME"){
+   $("saveModalError").textContent="A puzzle with this name already exists. Please choose a unique name.";
+   $("saveNameInput").focus();
+   return;
   }
 
   closeModals();
@@ -546,6 +546,16 @@ async function handleConfirmSave(){
 $("confirmSaveBtn").onclick=handleConfirmSave;
 $("cancelSaveBtn").onclick=closeModals;
 $("saveNameInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  if(!$("savePinInput").value.trim()){
+   $("savePinInput").focus();
+  }else{
+   handleConfirmSave();
+  }
+ }
+});
+$("savePinInput").addEventListener("keydown",e=>{
  if(e.key==="Enter"){
   e.preventDefault();
   handleConfirmSave();
