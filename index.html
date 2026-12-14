@@ -5,7 +5,7 @@
 <title>Sudoku Studio — Play, Learn & Solve</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc}
+:root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc;--btn-bg:#e8eef8;--btn-ink:#17243b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
 header{background:linear-gradient(120deg,#142b52,#244c86);color:white;padding:22px max(24px,calc((100% - 1520px)/2));}
@@ -15,8 +15,11 @@ main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 36px}
 .layout>section{min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
 .panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input,textarea{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;background:#e8eef8;color:var(--ink);cursor:pointer;font-weight:650}
-button:hover{filter:brightness(.97)}button.primary{background:var(--blue);color:white}button.dark{background:#243b60;color:white}button.warn{background:#fff0e4;color:#9c4b0a}button.danger{background:#fee2e2;color:#b42318}button:disabled{opacity:.45;cursor:not-allowed}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:9px 12px;background:var(--btn-bg);color:var(--btn-ink);cursor:pointer;font-weight:650;transition:background .15s,color .15s,box-shadow .15s,filter .15s}
+button:hover{filter:brightness(.96)}
+button.primary,button.dark,button.warn,button.danger{background:var(--btn-bg);color:var(--btn-ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=text],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
 
 /* Centered top heading & 4 controls */
@@ -45,8 +48,8 @@ select,input[type=text],input[type=password]{border:1px solid var(--line);border
 
 /* Centered digits, 5 bottom buttons, and centered status info */
 .digitbar{justify-content:center;width:100%;max-width:580px;margin:13px auto 0}
-.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:#edf2fa;transition:background .15s,color .15s,box-shadow .15s}
-.digitbar button.active{background:var(--blue);color:#ffffff;box-shadow:0 0 0 2px #1d4ed8}
+.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:var(--btn-bg);color:var(--btn-ink)}
+.digitbar button.active,#notesBtn.active{outline:2px solid var(--blue);outline-offset:-2px}
 .board-actions{justify-content:center;align-items:center;width:100%;max-width:580px;margin:11px auto 0;gap:8px}
 .board-actions button{flex:1 1 auto;min-height:40px;padding:9px 10px;white-space:nowrap;text-align:center}
 #status{width:100%;max-width:580px;margin:11px auto 0;text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center}
@@ -57,8 +60,8 @@ select,input[type=text],input[type=password]{border:1px solid var(--line);border
 
 /* Tabs & Right Help Panel */
 .tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-shrink:0}
-.tabs button{flex:1 1 auto;background:transparent;border-radius:8px 8px 0 0;color:var(--muted);padding:8px 8px;font-size:13.5px}
-.tabs button.active{color:var(--blue);background:#edf4ff;border-bottom:2px solid var(--blue)}
+.tabs button{flex:1 1 auto;background:var(--btn-bg);border-radius:8px 8px 0 0;color:var(--btn-ink);padding:8px 8px;font-size:13.5px}
+.tabs button.active{background:var(--btn-bg);color:var(--btn-ink);border-bottom:2px solid var(--blue)}
 .tabpane{display:none}
 .tabpane.active{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .trace{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:6px}
@@ -147,8 +150,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div class="controls">
   <button id="emptyBtn">Empty grid</button>
-  <button class="primary" id="savePuzzleBtn">Save puzzle</button>
-  <button class="dark" id="openPuzzleBtn">Open Puzzle</button>
+  <button id="savePuzzleBtn">Save puzzle</button>
+  <button id="openPuzzleBtn">Open Puzzle</button>
   <button id="clearBtn">Clear entries</button>
  </div>
  <div id="board" aria-label="Sudoku grid"></div>
@@ -158,7 +161,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <button id="eraseBtn">Erase</button>
   <button id="undoBtn">Undo</button>
   <button id="checkBtn">Check board</button>
-  <button class="primary" id="revealCandidates">Auto Pencil</button>
+  <button id="revealCandidates">Auto Pencil</button>
  </div>
  <div class="status" id="status">Select a digit first, then click a grid cell to enter it. Click the digit again to deselect.</div>
 </div>
@@ -166,7 +169,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <h2>Enter or paste a puzzle</h2>
  <p class="small">Enter 81 digits in row order. Use 0 or . for empty cells. You can also edit the grid directly.</p>
  <textarea id="puzzleText" placeholder="Example: 530070000600195000..."></textarea>
- <div class="toolbar" style="margin-top:8px"><button class="primary" id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
+ <div class="toolbar" style="margin-top:8px"><button id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
 </div>
 </section>
 <section class="help-col">
@@ -180,7 +183,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div style="flex-shrink:0">
    <h2>General solver & step trace</h2>
    <p class="small" style="margin-top:0">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
-   <div class="toolbar"><button class="primary" id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button class="dark" id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
+   <div class="toolbar"><button id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
    <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
   </div>
   <div class="trace" id="traceList"></div>
@@ -190,7 +193,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
    <h2>Dual-Coloring Contradiction Loop</h2>
    <label for="pivotSelect">Pivot cell</label>
    <select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
-   <div class="toolbar" style="margin-top:9px"><button class="primary" id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
+   <div class="toolbar" style="margin-top:9px"><button id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
   </div>
   <div class="dual-scroll">
    <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
@@ -231,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="modal-error" id="saveModalError"></div>
   <div class="modal-actions">
    <button type="button" id="cancelSaveBtn">Cancel</button>
-   <button type="button" class="primary" id="confirmSaveBtn">Save</button>
+   <button type="button" id="confirmSaveBtn">Save</button>
   </div>
  </div>
 </div>
@@ -261,7 +264,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="modal-error" id="deletePinError"></div>
   <div class="modal-actions">
    <button type="button" id="cancelDeletePinBtn">Cancel</button>
-   <button type="button" class="danger" id="confirmDeletePinBtn">Delete</button>
+   <button type="button" id="confirmDeletePinBtn">Delete</button>
   </div>
  </div>
 </div>
@@ -344,8 +347,8 @@ function render(){
   if(givens[i])el.classList.add("given");
   else if(grid[i])el.classList.add("entered");
   if(bad.has(i)||wrongCells.has(i))el.classList.add("conflict");
-  if(i===selected)el.classList.add("selected");
-  if(activeDigit&&grid[i]===activeDigit)el.classList.add("same");
+  if(activeDigit>0&&i===selected)el.classList.add("selected");
+  if(activeDigit>0&&grid[i]===activeDigit)el.classList.add("same");
   if(grid[i]){
    let v=document.createElement("span");
    v.className="value";
@@ -358,15 +361,15 @@ function render(){
     let sp=document.createElement("span");
     if(notes[i].has(n)){
      sp.textContent=n;
-     if(activeDigit&&n===activeDigit)sp.classList.add("cand-highlight");
+     if(activeDigit>0&&n===activeDigit)sp.classList.add("cand-highlight");
     }
     ns.append(sp);
    }
    el.append(ns);
   }
   el.addEventListener("click",()=>{
-   selected=i;
    if(currentDigit>0){
+    selected=i;
     if(givens[i]){
      render();
      setStatus("Given cells cannot be modified. Click an editable cell.");
@@ -386,6 +389,7 @@ function render(){
      setCell(i,currentDigit);
     }
    }else{
+    selected=-1;
     render();
    }
   });
@@ -677,7 +681,6 @@ async function renderSavedList(){
    btns.className="saved-btns";
    const openBtn=document.createElement("button");
    openBtn.type="button";
-   openBtn.className="primary";
    openBtn.textContent="Open";
    openBtn.onclick=e=>{
     e.stopPropagation();
@@ -686,7 +689,6 @@ async function renderSavedList(){
 
    const delBtn=document.createElement("button");
    delBtn.type="button";
-   delBtn.className="danger";
    delBtn.textContent="Delete";
    delBtn.title="Delete saved puzzle";
    delBtn.onclick=e=>{
@@ -745,7 +747,7 @@ $("undoBtn").onclick=()=>{
 $("notesBtn").onclick=()=>{
  notesMode=!notesMode;
  $("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");
- $("notesBtn").classList.toggle("primary",notesMode);
+ $("notesBtn").classList.toggle("active",notesMode);
  setStatus(notesMode?"Pencil mode is on. Select a digit first, then click cells to toggle notes.":"Pencil mode is off.");
 };
 $("checkBtn").onclick=()=>{
@@ -838,6 +840,7 @@ document.addEventListener("keydown",e=>{
  }else if(e.key.toLowerCase()==="n"){
   $("notesBtn").click();
  }else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+  if(currentDigit===0)return;
   e.preventDefault();
   let r=Math.floor(selected/9),c=selected%9;
   if(selected<0){
