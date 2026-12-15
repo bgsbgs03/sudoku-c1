@@ -862,14 +862,46 @@ footer {
   margin-top: 14px;
 }
 
+.open-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.saved-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-pager button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.saved-page-info {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
 .saved-list {
-  max-height: 320px;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 14px 0;
-  padding-right: 2px;
 }
 
 .saved-item {
@@ -1016,6 +1048,10 @@ footer {
     width: 100%;
     min-height: 44px;
   }
+  .saved-pager button {
+    width: 38px;
+    height: 38px;
+  }
 }
 </style>
 </head>
@@ -1142,9 +1178,14 @@ footer {
    <h3 id="openModalTitle" style="margin:0">Open Puzzle</h3>
    <button type="button" id="refreshSavedBtn" style="padding:5px 10px;font-size:12px">Refresh</button>
   </div>
-  <p class="small" style="margin:6px 0 0">Select any saved puzzle below to load it into the grid.</p>
+  <p class="small" style="margin:6px 0 0">Recent saved puzzles (3 per page). Use the arrows below to browse.</p>
   <div class="saved-list" id="savedPuzzleList"></div>
-  <div class="modal-actions">
+  <div class="open-modal-footer">
+   <div class="saved-pager" id="savedPager" style="visibility:hidden">
+    <button type="button" id="prevSavedPageBtn" aria-label="Previous 3 puzzles" title="Previous puzzles">&#8249;</button>
+    <span class="saved-page-info" id="savedPageInfo">1–3 of 3</span>
+    <button type="button" id="nextSavedPageBtn" aria-label="Next 3 puzzles" title="Next puzzles">&#8250;</button>
+   </div>
    <button type="button" id="closeOpenBtn">Close</button>
   </div>
  </div>
@@ -1189,6 +1230,9 @@ const db = (isSupabaseConfigured && window.supabase)
 let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
 let currentDigit=0;window.currentDigit=0;
 let pendingDeletePuzzle=null;
+const SAVED_PAGE_SIZE=3;
+let savedPuzzlesCache=[];
+let savedPage=0;
 const $=id=>document.getElementById(id), board=$("board");
 const peers=i=>{let r=Math.floor(i/9),c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let rr=br;rr<br+3;rr++)for(let cc=bc;cc<bc+3;cc++)s.add(rr*9+cc);s.delete(i);return [...s]};
 const rc=i=>`R${Math.floor(i/9)+1}C${i%9+1}`;
@@ -1510,7 +1554,7 @@ async function handleConfirmDeletePin(){
 
   closeDeletePinModal();
   setStatus(`Deleted saved puzzle "${targetItem.name}".`,"good");
-  await renderSavedList();
+  await renderSavedList(false);
  }catch(err){
   console.error("Supabase delete error:",err);
   $("deletePinError").textContent="Failed to delete puzzle: "+(err?.message||"Database verification error.");
@@ -1530,9 +1574,91 @@ $("deletePinInput").addEventListener("keydown",e=>{
  }
 });
 
-// Open Puzzle button & Supabase retrieval
-async function renderSavedList(){
+// Open Puzzle button & Supabase retrieval (3 puzzles per page, newest first)
+function renderSavedPage(){
  const container=$("savedPuzzleList");
+ const pager=$("savedPager");
+ const prevBtn=$("prevSavedPageBtn");
+ const nextBtn=$("nextSavedPageBtn");
+ const pageInfo=$("savedPageInfo");
+
+ container.innerHTML="";
+ const total=savedPuzzlesCache.length;
+ if(!total){
+  pager.style.visibility="hidden";
+  const empty=document.createElement("div");
+  empty.className="info";
+  empty.textContent='No saved puzzles found in the database. Click "Save puzzle" to add the first one.';
+  container.append(empty);
+  return;
+ }
+
+ const maxPage=Math.max(0,Math.ceil(total/SAVED_PAGE_SIZE)-1);
+ if(savedPage>maxPage)savedPage=maxPage;
+ if(savedPage<0)savedPage=0;
+
+ const start=savedPage*SAVED_PAGE_SIZE;
+ const slice=savedPuzzlesCache.slice(start,start+SAVED_PAGE_SIZE);
+
+ slice.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="saved-item";
+  const filledCount=Array.isArray(item.grid)?item.grid.filter(Boolean).length:0;
+  const clueCount=Array.isArray(item.givens)?item.givens.filter(Boolean).length:filledCount;
+  const formattedDate=item.created_at?new Date(item.created_at).toLocaleString():"";
+
+  const meta=document.createElement("div");
+  meta.className="saved-meta";
+  const title=document.createElement("div");
+  title.className="saved-name";
+  title.textContent=item.name;
+  const sub=document.createElement("div");
+  sub.className="saved-sub";
+  sub.textContent=`${clueCount} clues · ${filledCount}/81 filled${formattedDate?` · ${formattedDate}`:""}`;
+  meta.append(title,sub);
+
+  const btns=document.createElement("div");
+  btns.className="saved-btns";
+  const openBtn=document.createElement("button");
+  openBtn.type="button";
+  openBtn.className="primary";
+  openBtn.textContent="Open";
+  openBtn.onclick=e=>{
+   e.stopPropagation();
+   loadSavedPuzzle(item);
+  };
+
+  const delBtn=document.createElement("button");
+  delBtn.type="button";
+  delBtn.className="danger";
+  delBtn.textContent="Delete";
+  delBtn.title="Delete saved puzzle";
+  delBtn.onclick=e=>{
+   e.stopPropagation();
+   openDeletePinModal(item);
+  };
+
+  btns.append(openBtn,delBtn);
+  row.append(meta,btns);
+  row.onclick=()=>loadSavedPuzzle(item);
+  container.append(row);
+ });
+
+ if(total>SAVED_PAGE_SIZE){
+  pager.style.visibility="visible";
+  pageInfo.textContent=`${start+1}–${start+slice.length} of ${total}`;
+  prevBtn.disabled=savedPage===0;
+  nextBtn.disabled=savedPage>=maxPage;
+ }else{
+  pager.style.visibility="hidden";
+ }
+}
+
+async function renderSavedList(resetPage=true){
+ const container=$("savedPuzzleList");
+ const pager=$("savedPager");
+ if(resetPage)savedPage=0;
+ pager.style.visibility="hidden";
  if(!db){
   container.innerHTML='<div class="status bad" style="margin:0">Supabase is not configured. Add your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in the script tag.</div>';
   return;
@@ -1547,69 +1673,32 @@ async function renderSavedList(){
 
   if(error)throw error;
 
-  container.innerHTML="";
-  if(!data||!data.length){
-   const empty=document.createElement("div");
-   empty.className="info";
-   empty.textContent='No saved puzzles found in the database. Click "Save puzzle" to add the first one.';
-   container.append(empty);
-   return;
-  }
-
-  data.forEach(item=>{
-   const row=document.createElement("div");
-   row.className="saved-item";
-   const filledCount=Array.isArray(item.grid)?item.grid.filter(Boolean).length:0;
-   const clueCount=Array.isArray(item.givens)?item.givens.filter(Boolean).length:filledCount;
-   const formattedDate=item.created_at?new Date(item.created_at).toLocaleString():"";
-
-   const meta=document.createElement("div");
-   meta.className="saved-meta";
-   const title=document.createElement("div");
-   title.className="saved-name";
-   title.textContent=item.name;
-   const sub=document.createElement("div");
-   sub.className="saved-sub";
-   sub.textContent=`${clueCount} clues · ${filledCount}/81 filled${formattedDate?` · ${formattedDate}`:""}`;
-   meta.append(title,sub);
-
-   const btns=document.createElement("div");
-   btns.className="saved-btns";
-   const openBtn=document.createElement("button");
-   openBtn.type="button";
-   openBtn.className="primary";
-   openBtn.textContent="Open";
-   openBtn.onclick=e=>{
-    e.stopPropagation();
-    loadSavedPuzzle(item);
-   };
-
-   const delBtn=document.createElement("button");
-   delBtn.type="button";
-   delBtn.className="danger";
-   delBtn.textContent="Delete";
-   delBtn.title="Delete saved puzzle";
-   delBtn.onclick=e=>{
-    e.stopPropagation();
-    openDeletePinModal(item);
-   };
-
-   btns.append(openBtn,delBtn);
-   row.append(meta,btns);
-   row.onclick=()=>loadSavedPuzzle(item);
-   container.append(row);
-  });
+  savedPuzzlesCache=Array.isArray(data)?data:[];
+  renderSavedPage();
  }catch(err){
   console.error("Supabase fetch error:",err);
   container.innerHTML=`<div class="status bad" style="margin:0">Error loading puzzles: ${err?.message||"Unable to reach Supabase."}</div>`;
  }
 }
 
+$("prevSavedPageBtn").onclick=()=>{
+ if(savedPage>0){
+  savedPage--;
+  renderSavedPage();
+ }
+};
+$("nextSavedPageBtn").onclick=()=>{
+ const maxPage=Math.max(0,Math.ceil(savedPuzzlesCache.length/SAVED_PAGE_SIZE)-1);
+ if(savedPage<maxPage){
+  savedPage++;
+  renderSavedPage();
+ }
+};
 $("openPuzzleBtn").onclick=()=>{
  $("openModal").classList.add("open");
- renderSavedList();
+ renderSavedList(true);
 };
-$("refreshSavedBtn").onclick=renderSavedList;
+$("refreshSavedBtn").onclick=()=>renderSavedList(true);
 $("closeOpenBtn").onclick=closeModals;
 $("saveModal").addEventListener("click",e=>{if(e.target===$("saveModal"))closeModals()});
 $("openModal").addEventListener("click",e=>{if(e.target===$("openModal"))closeModals()});
