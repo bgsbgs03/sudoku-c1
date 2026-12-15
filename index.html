@@ -1,144 +1,1009 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Sudoku Studio — Play, Learn & Solve</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='%23ffffff'/%3E%3Crect x='24' y='8' width='16' height='16' fill='%23dbeafe'/%3E%3Crect x='8' y='40' width='16' height='16' fill='%23dbeafe'/%3E%3Cpath d='M24 8v48M40 8v48M8 24h48M8 40h48' stroke='%231e3a8a' stroke-width='3'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='none' stroke='%231e3a8a' stroke-width='3.5'/%3E%3Ctext x='16' y='20.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%231e3a8a'%3E9%3C/text%3E%3Ctext x='32' y='36.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%232563eb'%3E5%3C/text%3E%3Ctext x='48' y='52.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%231e3a8a'%3E1%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--red:#dc2626;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc;--btn-bg:#e8eef8;--btn-ink:#17243b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 36px}
-.layout{display:grid;grid-template-columns:calc(70% - 9px) calc(30% - 9px);gap:18px;align-items:stretch}
-.layout>section{min-width:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
-.panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input,textarea{font:inherit}
-button{border:0;border-radius:9px;padding:9px 12px;background:var(--btn-bg);color:var(--btn-ink);cursor:pointer;font-weight:650;transition:background .15s,color .15s,box-shadow .15s,filter .15s}
-button:hover{filter:brightness(.96)}
-button.primary,button.dark,button.warn{background:var(--btn-bg);color:var(--btn-ink)}
-button.danger{background:var(--red);color:#ffffff}
-button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
-
-/* Centered top heading & 4 controls */
-.board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:580px;margin:0 auto 12px;text-align:center}
-.board-header h2{margin:0}
-.timer-badge{font-size:13px;font-weight:700;color:var(--muted);background:#edf3fc;padding:3px 10px;border-radius:999px}
-.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;max-width:580px;margin:0 auto 12px}
-.controls button{flex:1 1 auto;min-height:40px;padding:9px 12px;white-space:nowrap;text-align:center}
-
-/* Full-size square Sudoku board */
-#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:580px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
-.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
-.cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
-.cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
-.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #243b60}
-.cell.given{background:#f0f4fa;color:#17243b}
-.cell.entered{color:#22c55e}
-.cell.selected{background:#dbeafe!important;outline:2px solid var(--blue);outline-offset:-2px;z-index:2}
-.cell.same{background:#dceafe}
-.cell.conflict{background:#ffe0e0;color:#b42318}
-.cell.hint{box-shadow:inset 0 0 0 3px #f5b942}.cell.track-blue{background:#e1edff!important;color:#174ea6}.cell.track-orange{background:#fff0df!important;color:#a84b08}
-.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.6vw,14px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
-.cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
-.cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
-.cell .value{pointer-events:none}
-
-/* Centered digits, 5 bottom buttons, and centered status info */
-.digitbar{justify-content:center;width:100%;max-width:580px;margin:13px auto 0}
-.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:var(--btn-bg);color:var(--btn-ink)}
-.digitbar button.active{background:var(--blue);color:#ffffff}
-#notesBtn.active{outline:2px solid var(--blue);outline-offset:-2px}
-.board-actions{justify-content:center;align-items:center;width:100%;max-width:580px;margin:11px auto 0;gap:8px}
-.board-actions button{flex:1 1 auto;min-height:40px;padding:9px 10px;white-space:nowrap;text-align:center}
-#status{width:100%;max-width:580px;margin:11px auto 0;text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center}
-
-.small{font-size:12px;color:var(--muted)}
-.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}
-.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
-
-/* Tabs & Right Help Panel */
-.tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-shrink:0}
-.tabs button{flex:1 1 auto;background:var(--btn-bg);border-radius:8px 8px 0 0;color:var(--btn-ink);padding:8px 8px;font-size:13.5px}
-.tabs button.active{background:var(--btn-bg);color:var(--btn-ink);border-bottom:2px solid var(--blue)}
-.tabpane{display:none}
-.tabpane.active{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
-.trace{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:6px}
-.trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff;cursor:pointer}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
-
-/* Dual-Coloring Loop fixed header + dedicated scrollable info region */
-.dual-top{flex-shrink:0}
-.dual-scroll{flex:1;min-height:0;overflow-y:scroll;padding-right:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar{width:7px}
-.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track{background:#eef3fa;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb{background:#b8c7de;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb:hover,.trace::-webkit-scrollbar-thumb:hover,.howto-scroll::-webkit-scrollbar-thumb:hover{background:#8fa6c9}
-.howto-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
-
-.trackbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.trackbox.blue{border-left:5px solid var(--blue)}.trackbox.orange{border-left:5px solid var(--orange)}
-.trackbox h3{margin:0 0 6px;font-size:15px}.trackbox.blue h3{color:var(--blue)}.trackbox.orange h3{color:var(--orange)}
-.rowline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical}
-label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
-.info{background:#f5f8fd;border-radius:10px;padding:11px;font-size:13px;color:#4a5a72}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
-
-/* Lock 70% puzzle section and 30% game help section to the exact same fixed height on desktop & large screens */
-@media(min-width:851px){
- .puzzle-col{display:flex;flex-direction:column}
- .import-panel{margin-bottom:0}
- .help-col{height:0;min-height:100%;display:flex;flex-direction:column}
- .help-panel{flex:1;min-height:0;margin-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+:root {
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --grid-border: #1e293b;
+  --blue: #2563eb;
+  --blue-hover: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --blue-mid: #dbeafe;
+  --orange: #ea580c;
+  --orange-soft: #fff7ed;
+  --green: #059669;
+  --green-soft: #ecfdf5;
+  --red: #dc2626;
+  --red-soft: #fef2f2;
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --btn-bg: #f8fafc;
+  --btn-border: #cbd5e1;
+  --btn-ink: #1e293b;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 20px 45px -10px rgba(15, 23, 42, 0.22);
+  --radius-lg: 18px;
+  --radius-md: 11px;
+  --radius-sm: 8px;
 }
 
-.modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
-.modal-backdrop.open{display:flex}
-#deletePinModal{z-index:110}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:450px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
-.modal h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
-.modal input[type=text],.modal input[type=password]{width:100%;margin-top:6px}
-.modal-error{color:#b42318;font-size:13px;margin-top:6px;min-height:18px}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-.saved-list{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
-.saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
-.saved-item:hover{background:var(--soft);border-color:var(--blue)}
-.saved-meta{min-width:0;flex:1}
-.saved-name{font-weight:700;color:var(--ink);word-break:break-word}
-.saved-sub{font-size:12px;color:var(--muted);margin-top:2px}
-.saved-btns{display:flex;gap:6px;flex-shrink:0}
-.saved-btns button{padding:6px 10px;font-size:13px}
-@media(max-width:850px){
- .layout{grid-template-columns:minmax(0,1fr)}
- main{margin-top:12px;padding:0 12px 28px}
- .panel{padding:13px}
- #board{max-width:min(100%,570px)}
- .dual-scroll{max-height:380px}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
-@media(max-width:520px){
- body{font-size:14px}
- main{padding-inline:8px}
- .panel{border-radius:12px;padding:11px;margin-bottom:11px}
- .controls{display:grid;grid-template-columns:1fr 1fr}
- .controls button{min-height:42px}
- .toolbar{gap:6px}
- .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
- .digitbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
- .digitbar button{width:100%;height:42px;font-size:17px}
- .cell{font-size:clamp(16px,5.1vw,23px)}
- .cell .notes{font-size:clamp(9px,2.7vw,13px);font-weight:800}
- .tabs{gap:2px}
- .tabs button{flex:1;padding:9px 5px;font-size:12px}
- .rowline{align-items:flex-start}
- textarea{font-size:14px}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top center, #f8fafc 0%, var(--bg) 100%);
+  color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
-@media(hover:none){
- button{touch-action:manipulation}
- .cell{touch-action:manipulation}
+
+/* App Top Bar */
+.topbar {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
-</style></head>
+
+.topbar-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.cloud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* Main Workspace */
+main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 22px auto;
+  padding: 0 24px 32px;
+  flex: 1;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.layout > section {
+  min-width: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 18px;
+}
+
+.panel h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+
+.toolbar, .actions, .digitbar, .tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button, select, input, textarea {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--btn-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 13px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+}
+
+button:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+
+button.danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+button.danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+select, input[type=text], input[type=password], textarea {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: #ffffff;
+  color: var(--ink);
+  max-width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select:focus, input[type=text]:focus, input[type=password]:focus, textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* Board Header & Top Controls */
+.board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto 14px;
+}
+
+.board-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.timer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-mid);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto 14px;
+}
+
+.controls button {
+  min-height: 40px;
+  padding: 8px 10px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* 9x9 Sudoku Grid */
+#board {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+  aspect-ratio: 1;
+  border: 2.5px solid var(--grid-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  min-width: 0;
+  aspect-ratio: 1;
+  transition: background-color 0.1s ease;
+}
+
+.cell:hover:not(.selected) {
+  background-color: #f8fafc;
+}
+
+.cell:nth-child(9n) {
+  border-right: 0;
+}
+
+.cell:nth-child(n+73) {
+  border-bottom: 0;
+}
+
+.cell:nth-child(3n):not(:nth-child(9n)) {
+  border-right: 2px solid var(--grid-border);
+}
+
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) {
+  border-bottom: 2px solid var(--grid-border);
+}
+
+.cell.given {
+  background: #f1f5f9;
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.cell.entered {
+  color: var(--blue);
+  font-weight: 650;
+}
+
+.cell.selected {
+  background: var(--blue-mid) !important;
+  box-shadow: inset 0 0 0 2.5px var(--blue);
+  z-index: 2;
+}
+
+.cell.same {
+  background: #e0ecff;
+}
+
+.cell.conflict {
+  background: var(--red-soft) !important;
+  color: var(--red) !important;
+}
+
+.cell.hint {
+  box-shadow: inset 0 0 0 3px #f59e0b;
+  background: #fffbeb !important;
+}
+
+.cell.track-blue {
+  background: #dbeafe !important;
+  color: #1e40af;
+}
+
+.cell.track-orange {
+  background: #ffedd5 !important;
+  color: #9a3412;
+}
+
+.cell .notes {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  font-size: clamp(9px, 1.45vw, 12.5px);
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cell .notes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+}
+
+.cell .notes span.cand-highlight {
+  background: var(--blue);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.cell .value {
+  pointer-events: none;
+}
+
+/* Number Keypad & Action Toolbar */
+.digitbar {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  max-width: 540px;
+  margin: 14px auto 0;
+}
+
+.digitbar button {
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: 10px;
+}
+
+.digitbar button:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.digitbar button.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+#notesBtn.active {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.board-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  max-width: 540px;
+  margin: 12px auto 0;
+  gap: 7px;
+}
+
+.board-actions button {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+#status {
+  width: 100%;
+  max-width: 540px;
+  margin: 12px auto 0;
+  text-align: center;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.status {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-top: 10px;
+}
+
+.status.good {
+  background: var(--green-soft);
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.status.bad {
+  background: var(--red-soft);
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* Segmented Tabs & Assistant Panel */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+.tabs button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 8px 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.tabs button:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.tabs button.active {
+  background: #ffffff;
+  color: var(--blue);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.tabpane {
+  display: none;
+}
+
+.tabpane.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.trace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-top: 8px;
+}
+
+.trace-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 13.5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.trace-item:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.trace-item strong {
+  color: var(--blue);
+}
+
+.trace-item .tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  margin-right: 6px;
+}
+
+/* Dual-Coloring Scroll Region */
+.dual-top {
+  flex-shrink: 0;
+}
+
+.dual-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.dual-scroll::-webkit-scrollbar,
+.trace::-webkit-scrollbar,
+.howto-scroll::-webkit-scrollbar,
+.saved-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dual-scroll::-webkit-scrollbar-track,
+.trace::-webkit-scrollbar-track,
+.howto-scroll::-webkit-scrollbar-track,
+.saved-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dual-scroll::-webkit-scrollbar-thumb,
+.trace::-webkit-scrollbar-thumb,
+.howto-scroll::-webkit-scrollbar-thumb,
+.saved-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.dual-scroll::-webkit-scrollbar-thumb:hover,
+.trace::-webkit-scrollbar-thumb:hover,
+.howto-scroll::-webkit-scrollbar-thumb:hover,
+.saved-list::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.howto-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.howto-scroll ul {
+  padding-left: 18px;
+  margin: 8px 0 14px;
+  color: var(--ink-secondary);
+}
+
+.howto-scroll li {
+  margin-bottom: 6px;
+  font-size: 13.5px;
+}
+
+.trackbox {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  background: #ffffff;
+}
+
+.trackbox.blue {
+  border-left: 4px solid var(--blue);
+  background: #fafcff;
+}
+
+.trackbox.orange {
+  border-left: 4px solid var(--orange);
+  background: #fffcf8;
+}
+
+.trackbox h3 {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+}
+
+.trackbox.blue h3 {
+  color: var(--blue);
+}
+
+.trackbox.orange h3 {
+  color: var(--orange);
+}
+
+.rowline {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  display: block;
+  margin: 10px 0 5px;
+}
+
+.info {
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 16px 12px 24px;
+}
+
+/* Desktop Equal-Height Split Columns */
+@media (min-width: 961px) {
+  .puzzle-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .import-panel {
+    margin-bottom: 0;
+  }
+  .help-col {
+    height: 0;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .help-panel {
+    flex: 1;
+    min-height: 0;
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+#deletePinModal {
+  z-index: 110;
+}
+
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.16s ease-out;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.modal input[type=text],
+.modal input[type=password] {
+  width: 100%;
+}
+
+.modal-error {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 8px;
+  min-height: 18px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.saved-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  padding-right: 2px;
+}
+
+.saved-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.saved-item:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+}
+
+.saved-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.saved-name {
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.saved-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.saved-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.saved-btns button {
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+/* Tablet & Smaller Laptops */
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  main {
+    margin-top: 16px;
+    padding: 0 16px 28px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .dual-scroll {
+    max-height: 400px;
+  }
+  .trace {
+    max-height: 340px;
+  }
+}
+
+/* Mobile Phones */
+@media (max-width: 560px) {
+  .topbar-inner {
+    padding: 10px 14px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .cloud-pill {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  main {
+    margin-top: 10px;
+    padding: 0 10px 24px;
+  }
+  .panel {
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .controls button {
+    min-height: 42px;
+    font-size: 13px;
+  }
+  .digitbar {
+    gap: 4px;
+  }
+  .digitbar button {
+    height: 44px;
+    font-size: 18px;
+    border-radius: 8px;
+  }
+  .board-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .board-actions button:nth-child(4),
+  .board-actions button:nth-child(5) {
+    grid-column: span 1;
+  }
+  .board-actions button {
+    min-height: 42px;
+    font-size: 12.5px;
+  }
+  .cell {
+    font-size: clamp(17px, 5.4vw, 24px);
+  }
+  .cell .notes {
+    inset: 1px;
+    font-size: clamp(8.5px, 2.5vw, 11.5px);
+  }
+  .tabs button {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+  .toolbar button {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  /* Prevent iOS zoom on input focus */
+  input[type=text], input[type=password], select, textarea {
+    font-size: 16px;
+  }
+  .modal {
+    padding: 18px;
+  }
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+  .modal-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+</style>
+</head>
 <body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">9</div>
+      <div>
+        <div class="brand-title">Sudoku Studio</div>
+        <div class="brand-sub">Play, Learn &amp; Dual-Coloring Analysis</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="cloud-pill" id="cloudStatus"><span class="cloud-dot"></span>Cloud Library</span>
+    </div>
+  </div>
+</header>
+
 <main>
 <div class="layout">
 <section class="puzzle-col">
@@ -150,13 +1015,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <div class="controls">
   <button id="emptyBtn">Empty grid</button>
   <button id="savePuzzleBtn">Save puzzle</button>
-  <button id="openPuzzleBtn">Open Puzzle</button>
+  <button id="openPuzzleBtn" class="primary">Open Puzzle</button>
   <button id="clearBtn">Clear entries</button>
  </div>
  <div id="board" aria-label="Sudoku grid"></div>
  <div class="digitbar" id="digits"></div>
  <div class="toolbar board-actions">
-  <button id="notesBtn">Pencil marks: Off</button>
+  <button id="notesBtn">Pencil: Off</button>
   <button id="eraseBtn">Erase</button>
   <button id="undoBtn">Undo</button>
   <button id="checkBtn">Check board</button>
@@ -168,7 +1033,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <h2>Enter or paste a puzzle</h2>
  <p class="small">Enter 81 digits in row order. Use 0 or . for empty cells. You can also edit the grid directly.</p>
  <textarea id="puzzleText" placeholder="Example: 530070000600195000..."></textarea>
- <div class="toolbar" style="margin-top:8px"><button id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
+ <div class="toolbar" style="margin-top:10px"><button id="importBtn" class="primary">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
 </div>
 </section>
 <section class="help-col">
@@ -180,9 +1045,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div class="tabpane active" id="solver">
   <div style="flex-shrink:0">
-   <h2>General solver & step trace</h2>
+   <h2>General solver &amp; step trace</h2>
    <p class="small" style="margin-top:0">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
-   <div class="toolbar"><button id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
+   <div class="toolbar"><button id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button id="solveBtn" class="primary">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
    <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
   </div>
   <div class="trace" id="traceList"></div>
@@ -192,7 +1057,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
    <h2>Dual-Coloring Contradiction Loop</h2>
    <label for="pivotSelect">Pivot cell</label>
    <select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
-   <div class="toolbar" style="margin-top:9px"><button id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
+   <div class="toolbar" style="margin-top:9px"><button id="runDualBtn" class="primary">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
   </div>
   <div class="dual-scroll">
    <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
@@ -218,8 +1083,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
 </div>
 </section>
-</div><footer>Sudoku Studio · Cloud database powered by Supabase</footer>
+</div>
 </main>
+<footer>Sudoku Studio · Cloud database powered by Supabase</footer>
 
 <!-- Save Puzzle Modal -->
 <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
@@ -233,7 +1099,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   <div class="modal-error" id="saveModalError"></div>
   <div class="modal-actions">
    <button type="button" id="cancelSaveBtn">Cancel</button>
-   <button type="button" id="confirmSaveBtn">Save</button>
+   <button type="button" id="confirmSaveBtn" class="primary">Save</button>
   </div>
  </div>
 </div>
@@ -243,7 +1109,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  <div class="modal">
   <div class="rowline">
    <h3 id="openModalTitle" style="margin:0">Open Puzzle</h3>
-   <button type="button" id="refreshSavedBtn" style="padding:5px 9px;font-size:12px">Refresh</button>
+   <button type="button" id="refreshSavedBtn" style="padding:5px 10px;font-size:12px">Refresh</button>
   </div>
   <p class="small" style="margin:6px 0 0">Select any saved puzzle below to load it into the grid.</p>
   <div class="saved-list" id="savedPuzzleList"></div>
@@ -680,6 +1546,7 @@ async function renderSavedList(){
    btns.className="saved-btns";
    const openBtn=document.createElement("button");
    openBtn.type="button";
+   openBtn.className="primary";
    openBtn.textContent="Open";
    openBtn.onclick=e=>{
     e.stopPropagation();
@@ -746,7 +1613,7 @@ $("undoBtn").onclick=()=>{
 };
 $("notesBtn").onclick=()=>{
  notesMode=!notesMode;
- $("notesBtn").textContent="Pencil marks: "+(notesMode?"On":"Off");
+ $("notesBtn").textContent="Pencil: "+(notesMode?"On":"Off");
  $("notesBtn").classList.toggle("active",notesMode);
  setStatus(notesMode?"Pencil mode is on. Select a digit first, then click cells to toggle notes.":"Pencil mode is off.");
 };
@@ -967,4 +1834,6 @@ $("runDualBtn").onclick=()=>{
 };
 load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
 })();
-</script></body></html>
+</script>
+</body>
+</html>
