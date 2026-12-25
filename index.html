@@ -24,6 +24,7 @@
 body{
  margin:0;
  min-height:100vh;
+ min-height:100dvh;
  color:var(--ink);
  font:15px/1.48 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
  background:
@@ -33,9 +34,10 @@ body{
   radial-gradient(circle at 15% 85%, rgba(251,191,36,.22) 0%, transparent 38%),
   linear-gradient(135deg,#eef2ff 0%,#f0f9ff 45%,#fdf4ff 100%);
  background-attachment:fixed;
+ overflow-x:hidden;
 }
-main{width:100%;max-width:1520px;margin:22px auto;padding:0 24px 30px}
-.layout{display:grid;grid-template-columns:calc(66% - 10px) calc(34% - 10px);gap:20px;align-items:stretch}
+main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 30px}
+.layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:20px;align-items:stretch}
 .layout>section{min-width:0}
 
 /* Distinct Colorful Panels */
@@ -60,7 +62,7 @@ main{width:100%;max-width:1520px;margin:22px auto;padding:0 24px 30px}
 }
 
 .panel h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;color:#1e1b4b}
-.toolbar,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
 button,select{font:inherit}
 button{
  border:1px solid transparent;
@@ -82,6 +84,7 @@ select{
  padding:9px 11px;
  background:#ffffff;
  color:var(--ink);
+ width:100%;
  max-width:100%;
  font-weight:600;
 }
@@ -105,10 +108,10 @@ select{
 #autoPivotBtn{background:linear-gradient(135deg,#e0e7ff,#f3e8ff);color:#4338ca;border-color:#c7d2fe}
 
 /* Centered header & timer */
-.board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:580px;margin:0 auto 14px;text-align:center}
+.board-header{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;width:100%;max-width:580px;margin:0 auto 14px;text-align:center}
 .board-header h2{
  margin:0;
- font-size:24px;
+ font-size:clamp(20px,2.8vw,24px);
  background:linear-gradient(135deg,#312e81,#4f46e5,#0ea5e9);
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
@@ -123,15 +126,15 @@ select{
  border-radius:999px;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
 }
-.controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;width:100%;max-width:580px;margin:0 auto 14px}
-.controls button{flex:1 1 auto;min-height:42px;padding:9px 14px;white-space:nowrap;text-align:center}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:580px;margin:0 auto 14px}
+.controls button{min-height:42px;padding:9px 10px;text-align:center;line-height:1.2}
 
-/* Vibrant Sudoku Board */
+/* Vibrant Sudoku Board — scales with both width and short viewport heights */
 #board{
  display:grid;
  grid-template-columns:repeat(9,minmax(0,1fr));
  width:100%;
- max-width:580px;
+ max-width:min(580px,100%,64vh);
  margin-inline:auto;
  aspect-ratio:1;
  border:3.5px solid #312e81;
@@ -148,7 +151,7 @@ select{
  justify-content:center;
  border-right:1px solid #cbd5e1;
  border-bottom:1px solid #cbd5e1;
- font-size:clamp(18px,3.2vw,26px);
+ font-size:clamp(15px,3.2vw,26px);
  font-weight:700;
  cursor:pointer;
  min-width:0;
@@ -185,19 +188,31 @@ select{
 .cell.hint{box-shadow:inset 0 0 0 3.5px #f59e0b;background:#fffbeb!important}
 .cell.track-blue{background:#dbeafe!important;color:#1d4ed8}
 .cell.track-orange{background:#ffedd5!important;color:#c2410c}
-.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.5vw,13.5px);font-weight:800;color:#64748b;line-height:1;pointer-events:none}
+.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(8px,1.5vw,13.5px);font-weight:800;color:#64748b;line-height:1;pointer-events:none}
 .cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:4px}
 .cell .notes span.cand-highlight{background:#4f46e5;color:#ffffff;font-weight:900}
 .cell .value{pointer-events:none}
 
-/* Digit Bar & Bottom Actions */
-.digitbar{justify-content:center;width:100%;max-width:580px;margin:14px auto 0;gap:8px}
+/* Digit Bar — always stays on a single 9-column row across all screens */
+.digitbar{
+ display:grid;
+ grid-template-columns:repeat(9,minmax(0,1fr));
+ width:100%;
+ max-width:580px;
+ margin:14px auto 0;
+ gap:clamp(4px,1vw,8px);
+}
 .digitbar button{
- width:44px;height:44px;padding:0;font-size:19px;font-weight:800;
+ width:100%;
+ min-width:0;
+ height:clamp(38px,6.5vw,44px);
+ padding:0;
+ font-size:clamp(15px,2.8vw,19px);
+ font-weight:800;
  background:linear-gradient(145deg,#ffffff,#eef2ff);
  color:#312e81;
  border:1.5px solid #c7d2fe;
- border-radius:12px;
+ border-radius:10px;
 }
 .digitbar button.active{
  background:linear-gradient(135deg,#4f46e5,#7c3aed);
@@ -205,8 +220,15 @@ select{
  border-color:#4338ca;
  box-shadow:0 6px 16px rgba(79,70,229,.35);
 }
-.board-actions{justify-content:center;align-items:center;width:100%;max-width:580px;margin:12px auto 0;gap:8px}
-.board-actions button{flex:1 1 auto;min-height:42px;padding:9px 10px;white-space:nowrap;text-align:center}
+.board-actions{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ width:100%;
+ max-width:580px;
+ margin:12px auto 0;
+ gap:8px;
+}
+.board-actions button{min-height:42px;padding:9px 8px;text-align:center;line-height:1.2}
 
 /* Status Banners */
 .small{font-size:12.5px;color:var(--muted)}
@@ -227,13 +249,16 @@ select{
 /* Right Panel Tabs */
 .tabs{gap:6px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:14px;flex-shrink:0}
 .tabs button{
- flex:1 1 auto;
+ flex:1 1 0;
+ min-width:0;
  background:#f1f5f9;
  border:1px solid #e2e8f0;
  border-radius:10px;
  color:#475569;
- padding:9px 8px;
- font-size:13.5px;
+ padding:9px 6px;
+ font-size:13px;
+ line-height:1.2;
+ text-align:center;
 }
 .tabs button[data-tab="solver"].active{background:linear-gradient(135deg,#0d9488,#0ea5e9);color:#ffffff;border-color:transparent;box-shadow:0 5px 14px rgba(13,148,136,.28)}
 .tabs button[data-tab="dual"].active{background:linear-gradient(135deg,#ea580c,#7c3aed);color:#ffffff;border-color:transparent;box-shadow:0 5px 14px rgba(234,88,12,.28)}
@@ -258,9 +283,9 @@ select{
 
 .dual-top{flex-shrink:0}
 .dual-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px}
-.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar{width:7px}
-.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track{background:#eef2ff;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb{background:#a5b4fc;border-radius:6px}
+.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar,.saved-list::-webkit-scrollbar{width:7px}
+.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track,.saved-list::-webkit-scrollbar-track{background:#eef2ff;border-radius:6px}
+.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb,.saved-list::-webkit-scrollbar-thumb{background:#a5b4fc;border-radius:6px}
 .howto-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 .howto-scroll ul{padding-left:20px;line-height:1.65;color:#334155}
 .howto-scroll li{margin-bottom:6px}
@@ -277,7 +302,7 @@ label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin:7px
 code{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:5px;font-size:.92em;font-weight:600}
 footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:14px 12px 6px;opacity:.85}
 
-@media(min-width:851px){
+@media(min-width:961px){
  .puzzle-col{display:flex;flex-direction:column}
  .help-col{height:0;min-height:100%;display:flex;flex-direction:column}
  .help-panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -287,6 +312,10 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 .modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.52);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
 .modal{
+ display:flex;
+ flex-direction:column;
+ max-height:calc(100vh - 32px);
+ max-height:calc(100dvh - 32px);
  background:linear-gradient(160deg,#ffffff,#f5f3ff);
  border:1px solid rgba(255,255,255,.9);
  border-top:5px solid var(--indigo);
@@ -297,8 +326,8 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  box-shadow:0 24px 55px rgba(30,27,75,.28);
 }
 .modal h3{margin:0;font-size:20px;color:#1e1b4b}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.saved-list{display:flex;flex-direction:column;gap:9px;margin:14px 0}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-shrink:0}
+.saved-list{display:flex;flex-direction:column;gap:9px;margin:14px 0;overflow-y:auto;min-height:0;padding-right:2px}
 .saved-item{
  display:flex;justify-content:space-between;align-items:center;gap:10px;
  padding:11px 14px;border:1.5px solid #e0e7ff;border-radius:12px;
@@ -309,6 +338,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 .saved-meta{min-width:0;flex:1}
 .saved-name{font-weight:800;color:#1e1b4b;word-break:break-word}
 .saved-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:600}
+.saved-btns{flex-shrink:0}
 .saved-btns button{padding:7px 14px;font-size:13px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff}
 
 /* Pagination Bar */
@@ -317,7 +347,8 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  align-items:center;
  justify-content:center;
  gap:14px;
- margin:10px 0 4px;
+ margin:8px 0 4px;
+ flex-shrink:0;
 }
 .puzzle-pager.hidden{display:none}
 .pager-arrow{
@@ -342,28 +373,42 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  text-align:center;
 }
 
-@media(max-width:850px){
+/* Tablets & Small Laptops */
+@media(max-width:960px){
  .layout{grid-template-columns:minmax(0,1fr)}
- main{margin-top:12px;padding:0 12px 28px}
- .panel{padding:15px;border-radius:18px}
- #board{max-width:min(100%,570px)}
+ main{margin-top:14px;padding:0 16px 28px}
+ .panel{padding:16px;border-radius:18px}
+ #board{max-width:min(560px,100%,68vh)}
+ .trace{max-height:360px}
  .dual-scroll{max-height:380px}
+ .howto-scroll{max-height:none}
 }
-@media(max-width:520px){
+
+/* Standard Phones */
+@media(max-width:560px){
  body{font-size:14px}
- main{padding-inline:8px}
- .panel{border-radius:15px;padding:12px}
- .controls{display:grid;grid-template-columns:1fr 1fr 1fr}
- .controls button{min-height:42px;padding:8px 6px;font-size:13px}
- .toolbar{gap:6px}
+ main{padding-inline:10px;margin-top:10px}
+ .panel{border-radius:15px;padding:13px}
+ .board-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
- .digitbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
- .digitbar button{width:100%;height:42px;font-size:17px}
- .cell{font-size:clamp(16px,5.1vw,23px)}
- .cell .notes{font-size:clamp(9px,2.7vw,13px);font-weight:800}
- .tabs{gap:4px}
- .tabs button{flex:1;padding:9px 5px;font-size:12px}
+ .tabs button{padding:8px 5px;font-size:12px}
+ .modal{padding:16px;border-radius:16px}
 }
+
+/* Ultra-narrow Phones (320px–390px) */
+@media(max-width:390px){
+ main{padding-inline:6px}
+ .panel{padding:10px;border-radius:13px}
+ .controls{gap:6px}
+ .controls button{padding:8px 4px;font-size:12px;min-height:38px}
+ .board-actions{gap:6px}
+ .board-actions button{padding:8px 6px;font-size:12.5px;min-height:38px}
+ #board{border-width:2.5px;border-radius:9px}
+ .cell{font-size:clamp(14px,4.8vw,20px)}
+ .cell .notes{font-size:clamp(7.5px,2.2vw,10px);inset:1px}
+ .saved-item{padding:9px 10px}
+}
+
 @media(hover:none){
  button,.cell{touch-action:manipulation}
 }
@@ -384,7 +429,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  </div>
  <div id="board" aria-label="Sudoku grid"></div>
  <div class="digitbar" id="digits"></div>
- <div class="toolbar board-actions">
+ <div class="board-actions">
   <button id="notesBtn">Pencil marks: Off</button>
   <button id="undoBtn">Undo</button>
   <button id="checkBtn">Check board</button>
@@ -414,7 +459,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
   <div class="dual-top">
    <h2>Dual-Coloring Contradiction Loop</h2>
    <label for="pivotSelect">Pivot cell</label>
-   <select id="pivotSelect" style="width:100%"><option value="">Find a recommended bivalue pivot…</option></select>
+   <select id="pivotSelect"><option value="">Find a recommended bivalue pivot…</option></select>
    <div class="toolbar" style="margin-top:9px"><button id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
   </div>
   <div class="dual-scroll">
