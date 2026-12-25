@@ -3,143 +3,348 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sudoku Studio — Play, Learn & Solve</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='%23ffffff'/%3E%3Crect x='24' y='8' width='16' height='16' fill='%23dbeafe'/%3E%3Crect x='8' y='40' width='16' height='16' fill='%23dbeafe'/%3E%3Cpath d='M24 8v48M40 8v48M8 24h48M8 40h48' stroke='%231e3a8a' stroke-width='3'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='none' stroke='%231e3a8a' stroke-width='3.5'/%3E%3Ctext x='16' y='20.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%231e3a8a'%3E9%3C/text%3E%3Ctext x='32' y='36.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%232563eb'%3E5%3C/text%3E%3Ctext x='48' y='52.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%231e3a8a'%3E1%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='%23ffffff'/%3E%3Crect x='24' y='8' width='16' height='16' fill='%23e0e7ff'/%3E%3Crect x='8' y='40' width='16' height='16' fill='%23e0e7ff'/%3E%3Cpath d='M24 8v48M40 8v48M8 24h48M8 40h48' stroke='%23312e81' stroke-width='3'/%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='none' stroke='%23312e81' stroke-width='3.5'/%3E%3Ctext x='16' y='20.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%23312e81'%3E9%3C/text%3E%3Ctext x='32' y='36.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%234f46e5'%3E5%3C/text%3E%3Ctext x='48' y='52.5' font-family='system-ui,Arial,sans-serif' font-size='12' font-weight='800' text-anchor='middle' fill='%23312e81'%3E1%3C/text%3E%3C/svg%3E">
 <style>
-:root{--ink:#17243b;--muted:#65738a;--line:#d7dfeb;--blue:#2563eb;--orange:#ea7a22;--green:#16845b;--red:#dc2626;--bg:#f3f6fb;--panel:#fff;--soft:#edf3fc;--btn-bg:#e8eef8;--btn-ink:#17243b}
+:root{
+ --ink:#1e1b4b;
+ --muted:#5b647d;
+ --line:#dce3f4;
+ --indigo:#4f46e5;
+ --violet:#7c3aed;
+ --blue:#2563eb;
+ --teal:#0d9488;
+ --emerald:#059669;
+ --amber:#d97706;
+ --orange:#ea580c;
+ --rose:#e11d48;
+ --btn-bg:#eef2ff;
+ --btn-ink:#2e2a72;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-main{width:100%;max-width:1520px;margin:20px auto;padding:0 24px 36px}
-.layout{display:grid;grid-template-columns:calc(70% - 9px) calc(30% - 9px);gap:18px;align-items:stretch}
+body{
+ margin:0;
+ min-height:100vh;
+ color:var(--ink);
+ font:15px/1.48 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+ background:
+  radial-gradient(circle at 12% 10%, rgba(167,139,250,.32) 0%, transparent 42%),
+  radial-gradient(circle at 88% 12%, rgba(56,189,248,.28) 0%, transparent 40%),
+  radial-gradient(circle at 80% 88%, rgba(52,211,153,.24) 0%, transparent 42%),
+  radial-gradient(circle at 15% 85%, rgba(251,191,36,.22) 0%, transparent 38%),
+  linear-gradient(135deg,#eef2ff 0%,#f0f9ff 45%,#fdf4ff 100%);
+ background-attachment:fixed;
+}
+main{width:100%;max-width:1520px;margin:22px auto;padding:0 24px 30px}
+.layout{display:grid;grid-template-columns:calc(66% - 10px) calc(34% - 10px);gap:20px;align-items:stretch}
 .layout>section{min-width:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #1c35500b;margin-bottom:16px}
-.panel h2{font-size:18px;margin:0 0 12px}.toolbar,.actions,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input,textarea{font:inherit}
-button{border:0;border-radius:9px;padding:9px 12px;background:var(--btn-bg);color:var(--btn-ink);cursor:pointer;font-weight:650;transition:background .15s,color .15s,box-shadow .15s,filter .15s}
-button:hover{filter:brightness(.96)}
-button.primary,button.dark,button.warn{background:var(--btn-bg);color:var(--btn-ink)}
-button.danger{background:var(--red);color:#ffffff}
-button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:var(--ink);max-width:100%}
 
-/* Centered top heading & controls */
-.board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:580px;margin:0 auto 12px;text-align:center}
-.board-header h2{margin:0}
-.timer-badge{font-size:13px;font-weight:700;color:var(--muted);background:#edf3fc;padding:3px 10px;border-radius:999px}
-.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%;max-width:580px;margin:0 auto 12px}
-.controls button{flex:1 1 auto;min-height:40px;padding:9px 12px;white-space:nowrap;text-align:center}
+/* Distinct Colorful Panels */
+.panel{
+ position:relative;
+ border-radius:22px;
+ padding:20px;
+ border:1px solid rgba(255,255,255,.85);
+ backdrop-filter:blur(12px);
+ box-shadow:0 14px 36px rgba(49,46,129,.10), 0 2px 6px rgba(15,23,42,.05);
+ overflow:hidden;
+}
+.board-panel{
+ background:linear-gradient(160deg,rgba(255,255,255,.94) 0%,rgba(245,243,255,.92) 100%);
+ border-top:5px solid var(--indigo);
+ margin-bottom:0;
+}
+.help-panel{
+ background:linear-gradient(165deg,rgba(255,255,255,.93) 0%,rgba(240,253,250,.92) 100%);
+ border-top:5px solid var(--teal);
+ margin-bottom:0;
+}
 
-/* Full-size square Sudoku board */
-#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:580px;margin-inline:auto;aspect-ratio:1;border:2px solid #243b60;border-radius:4px;overflow:hidden;background:white;user-select:none}
-.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:clamp(17px,3.2vw,25px);font-weight:600;cursor:pointer;min-width:0;aspect-ratio:1}
+.panel h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;color:#1e1b4b}
+.toolbar,.digitbar,.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit}
+button{
+ border:1px solid transparent;
+ border-radius:11px;
+ padding:9px 13px;
+ background:var(--btn-bg);
+ color:var(--btn-ink);
+ cursor:pointer;
+ font-weight:700;
+ transition:transform .12s ease,box-shadow .15s ease,filter .15s ease,background .15s ease;
+ box-shadow:0 2px 5px rgba(30,27,75,.06);
+}
+button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.98);box-shadow:0 6px 14px rgba(49,46,129,.14)}
+button:active:not(:disabled){transform:translateY(0)}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+select{
+ border:1.5px solid #cbd5e1;
+ border-radius:10px;
+ padding:9px 11px;
+ background:#ffffff;
+ color:var(--ink);
+ max-width:100%;
+ font-weight:600;
+}
+
+/* Color-coded Action Buttons */
+#emptyBtn{background:linear-gradient(135deg,#e0e7ff,#dbeafe);color:#1e3a8a;border-color:#c7d2fe}
+#openPuzzleBtn{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+#clearBtn{background:linear-gradient(135deg,#ffe4e6,#ffedd5);color:#9f1239;border-color:#fecdd3}
+
+#notesBtn{background:linear-gradient(135deg,#f3e8ff,#ede9fe);color:#5b21b6;border-color:#ddd6fe}
+#notesBtn.active{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;box-shadow:0 6px 16px rgba(124,58,237,.3)}
+#eraseBtn{background:linear-gradient(135deg,#fee2e2,#ffe4e6);color:#b91c1c;border-color:#fecaca}
+#undoBtn{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border-color:#fcd34d}
+#checkBtn{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#ffffff;box-shadow:0 6px 16px rgba(37,99,235,.25)}
+#revealCandidates{background:linear-gradient(135deg,#0d9488,#10b981);color:#ffffff;box-shadow:0 6px 16px rgba(13,148,136,.25)}
+
+#hintBtn{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border-color:#fcd34d}
+#traceBtn{background:linear-gradient(135deg,#e0f2fe,#dbeafe);color:#075985;border-color:#bae6fd}
+#solveBtn{background:linear-gradient(135deg,#059669,#14b8a6);color:#ffffff;box-shadow:0 5px 14px rgba(5,150,105,.25)}
+#nextStepBtn{background:linear-gradient(135deg,#ede9fe,#e0e7ff);color:#4338ca;border-color:#c7d2fe}
+#runDualBtn{background:linear-gradient(135deg,#ea580c,#f59e0b);color:#ffffff;box-shadow:0 5px 14px rgba(234,88,12,.25)}
+#autoPivotBtn{background:linear-gradient(135deg,#e0e7ff,#f3e8ff);color:#4338ca;border-color:#c7d2fe}
+
+/* Centered header & timer */
+.board-header{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;max-width:580px;margin:0 auto 14px;text-align:center}
+.board-header h2{
+ margin:0;
+ font-size:24px;
+ background:linear-gradient(135deg,#312e81,#4f46e5,#0ea5e9);
+ -webkit-background-clip:text;
+ -webkit-text-fill-color:transparent;
+}
+.timer-badge{
+ font-size:13.5px;
+ font-weight:800;
+ color:#4338ca;
+ background:linear-gradient(135deg,#e0e7ff,#f5f3ff);
+ border:1px solid #c7d2fe;
+ padding:4px 12px;
+ border-radius:999px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+.controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;width:100%;max-width:580px;margin:0 auto 14px}
+.controls button{flex:1 1 auto;min-height:42px;padding:9px 14px;white-space:nowrap;text-align:center}
+
+/* Vibrant Sudoku Board */
+#board{
+ display:grid;
+ grid-template-columns:repeat(9,minmax(0,1fr));
+ width:100%;
+ max-width:580px;
+ margin-inline:auto;
+ aspect-ratio:1;
+ border:3.5px solid #312e81;
+ border-radius:12px;
+ overflow:hidden;
+ background:#ffffff;
+ user-select:none;
+ box-shadow:0 12px 30px rgba(49,46,129,.18);
+}
+.cell{
+ position:relative;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-right:1px solid #cbd5e1;
+ border-bottom:1px solid #cbd5e1;
+ font-size:clamp(18px,3.2vw,26px);
+ font-weight:700;
+ cursor:pointer;
+ min-width:0;
+ aspect-ratio:1;
+ transition:background .12s ease;
+}
 .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
-.cell:nth-child(3n):not(:nth-child(9n)){border-right:2px solid #243b60}
-.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #243b60}
-.cell.given{background:#f0f4fa;color:#17243b}
-.cell.entered{color:#22c55e}
-.cell.selected{background:#dbeafe!important;outline:2px solid var(--blue);outline-offset:-2px;z-index:2}
-.cell.same{background:#dceafe}
-.cell.conflict{background:#ffe0e0;color:#b42318}
-.cell.hint{box-shadow:inset 0 0 0 3px #f5b942}.cell.track-blue{background:#e1edff!important;color:#174ea6}.cell.track-orange{background:#fff0df!important;color:#a84b08}
-.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.6vw,14px);font-weight:800;color:#53627a;line-height:1;pointer-events:none}
-.cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:3px}
-.cell .notes span.cand-highlight{background:#2563eb;color:#ffffff;font-weight:900}
+.cell:nth-child(3n):not(:nth-child(9n)){border-right:2.5px solid #312e81}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2.5px solid #312e81}
+
+/* Subtle checkerboard tinting for alternating 3x3 boxes */
+.cell:nth-child(n+1):nth-child(-n+3),
+.cell:nth-child(n+10):nth-child(-n+12),
+.cell:nth-child(n+19):nth-child(-n+21),
+.cell:nth-child(n+7):nth-child(-n+9),
+.cell:nth-child(n+16):nth-child(-n+18),
+.cell:nth-child(n+25):nth-child(-n+27),
+.cell:nth-child(n+31):nth-child(-n+33),
+.cell:nth-child(n+40):nth-child(-n+42),
+.cell:nth-child(n+49):nth-child(-n+51),
+.cell:nth-child(n+55):nth-child(-n+57),
+.cell:nth-child(n+64):nth-child(-n+66),
+.cell:nth-child(n+73):nth-child(-n+75),
+.cell:nth-child(n+61):nth-child(-n+63),
+.cell:nth-child(n+70):nth-child(-n+72),
+.cell:nth-child(n+79):nth-child(-n+81){
+ background:#f8faff;
+}
+.cell.given{background:#eef2ff;color:#1e1b4b;font-weight:800}
+.cell.entered{color:#059669}
+.cell.selected{background:#c7d2fe!important;outline:2.5px solid #4f46e5;outline-offset:-2.5px;z-index:2}
+.cell.same{background:#dbeafe!important}
+.cell.conflict{background:#ffe4e6!important;color:#be123c}
+.cell.hint{box-shadow:inset 0 0 0 3.5px #f59e0b;background:#fffbeb!important}
+.cell.track-blue{background:#dbeafe!important;color:#1d4ed8}
+.cell.track-orange{background:#ffedd5!important;color:#c2410c}
+.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(10px,1.5vw,13.5px);font-weight:800;color:#64748b;line-height:1;pointer-events:none}
+.cell .notes span{display:flex;align-items:center;justify-content:center;border-radius:4px}
+.cell .notes span.cand-highlight{background:#4f46e5;color:#ffffff;font-weight:900}
 .cell .value{pointer-events:none}
 
-/* Centered digits, 5 bottom buttons, and centered status info */
-.digitbar{justify-content:center;width:100%;max-width:580px;margin:13px auto 0}
-.digitbar button{width:38px;height:40px;padding:0;font-size:18px;background:var(--btn-bg);color:var(--btn-ink)}
-.digitbar button.active{background:var(--blue);color:#ffffff}
-#notesBtn.active{outline:2px solid var(--blue);outline-offset:-2px}
-.board-actions{justify-content:center;align-items:center;width:100%;max-width:580px;margin:11px auto 0;gap:8px}
-.board-actions button{flex:1 1 auto;min-height:40px;padding:9px 10px;white-space:nowrap;text-align:center}
-#status{width:100%;max-width:580px;margin:11px auto 0;text-align:center;min-height:42px;display:flex;align-items:center;justify-content:center}
+/* Digit Bar & Bottom Actions */
+.digitbar{justify-content:center;width:100%;max-width:580px;margin:14px auto 0;gap:8px}
+.digitbar button{
+ width:44px;height:44px;padding:0;font-size:19px;font-weight:800;
+ background:linear-gradient(145deg,#ffffff,#eef2ff);
+ color:#312e81;
+ border:1.5px solid #c7d2fe;
+ border-radius:12px;
+}
+.digitbar button.active{
+ background:linear-gradient(135deg,#4f46e5,#7c3aed);
+ color:#ffffff;
+ border-color:#4338ca;
+ box-shadow:0 6px 16px rgba(79,70,229,.35);
+}
+.board-actions{justify-content:center;align-items:center;width:100%;max-width:580px;margin:12px auto 0;gap:8px}
+.board-actions button{flex:1 1 auto;min-height:42px;padding:9px 10px;white-space:nowrap;text-align:center}
 
-.small{font-size:12px;color:var(--muted)}
-.status{padding:9px 11px;border-radius:9px;background:#f1f5fb;color:#44536a;margin-top:10px}
-.status.good{background:#e6f6ee;color:#116442}.status.bad{background:#fff0f0;color:#a32626}
+/* Status Banners */
+.small{font-size:12.5px;color:var(--muted)}
+.status{
+ padding:10px 14px;
+ border-radius:12px;
+ background:linear-gradient(135deg,#f1f5f9,#eef2ff);
+ border:1px solid #dbeafe;
+ color:#334155;
+ margin-top:10px;
+ font-weight:600;
+ font-size:13.5px;
+}
+.status.good{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;color:#065f46}
+.status.bad{background:linear-gradient(135deg,#fff1f2,#ffe4e6);border-color:#fda4af;color:#9f1239}
+#status{width:100%;max-width:580px;margin:12px auto 0;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center}
 
-/* Tabs & Right Help Panel */
-.tabs{gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-shrink:0}
-.tabs button{flex:1 1 auto;background:var(--btn-bg);border-radius:8px 8px 0 0;color:var(--btn-ink);padding:8px 8px;font-size:13.5px}
-.tabs button.active{background:var(--btn-bg);color:var(--btn-ink);border-bottom:2px solid var(--blue)}
+/* Right Panel Tabs */
+.tabs{gap:6px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:14px;flex-shrink:0}
+.tabs button{
+ flex:1 1 auto;
+ background:#f1f5f9;
+ border:1px solid #e2e8f0;
+ border-radius:10px;
+ color:#475569;
+ padding:9px 8px;
+ font-size:13.5px;
+}
+.tabs button[data-tab="solver"].active{background:linear-gradient(135deg,#0d9488,#0ea5e9);color:#ffffff;border-color:transparent;box-shadow:0 5px 14px rgba(13,148,136,.28)}
+.tabs button[data-tab="dual"].active{background:linear-gradient(135deg,#ea580c,#7c3aed);color:#ffffff;border-color:transparent;box-shadow:0 5px 14px rgba(234,88,12,.28)}
+.tabs button[data-tab="howto"].active{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#ffffff;border-color:transparent;box-shadow:0 5px 14px rgba(79,70,229,.28)}
+
 .tabpane{display:none}
 .tabpane.active{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
-.trace{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:6px}
-.trace-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0;background:#fff;cursor:pointer}.trace-item strong{color:#234b83}.trace-item .tag{font-size:11px;border-radius:20px;padding:2px 7px;background:#edf3fc;margin-right:5px}
+.trace{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:8px}
+.trace-item{
+ border:1px solid #dbeafe;
+ border-left:4px solid var(--teal);
+ border-radius:11px;
+ padding:10px 12px;
+ margin:8px 0;
+ background:#ffffff;
+ cursor:pointer;
+ transition:transform .12s,box-shadow .12s;
+}
+.trace-item:hover{transform:translateX(2px);box-shadow:0 4px 12px rgba(13,148,136,.12)}
+.trace-item strong{color:#0f766e}
+.trace-item .tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#ccfbf1;color:#115e59;margin-right:6px}
 
-/* Dual-Coloring Loop fixed header + dedicated scrollable info region */
 .dual-top{flex-shrink:0}
-.dual-scroll{flex:1;min-height:0;overflow-y:scroll;padding-right:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar{width:7px}
-.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track{background:#eef3fa;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb{background:#b8c7de;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb:hover,.trace::-webkit-scrollbar-thumb:hover,.howto-scroll::-webkit-scrollbar-thumb:hover{background:#8fa6c9}
+.dual-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px}
+.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar,.saved-list::-webkit-scrollbar{width:7px}
+.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track,.saved-list::-webkit-scrollbar-track{background:#eef2ff;border-radius:6px}
+.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb,.saved-list::-webkit-scrollbar-thumb{background:#a5b4fc;border-radius:6px}
 .howto-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+.howto-scroll ul{padding-left:20px;line-height:1.65;color:#334155}
+.howto-scroll li{margin-bottom:6px}
 
-.trackbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.trackbox.blue{border-left:5px solid var(--blue)}.trackbox.orange{border-left:5px solid var(--orange)}
-.trackbox h3{margin:0 0 6px;font-size:15px}.trackbox.blue h3{color:var(--blue)}.trackbox.orange h3{color:var(--orange)}
+.trackbox{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0;background:#ffffff;box-shadow:0 3px 10px rgba(15,23,42,.04)}
+.trackbox.blue{border-left:5px solid #2563eb;background:linear-gradient(135deg,#ffffff,#eff6ff)}
+.trackbox.orange{border-left:5px solid #ea580c;background:linear-gradient(135deg,#ffffff,#fff7ed)}
+.trackbox h3{margin:0 0 6px;font-size:15px}
+.trackbox.blue h3{color:#1d4ed8}.trackbox.orange h3{color:#c2410c}
+
 .rowline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical}
-label{font-size:13px;color:var(--muted);display:block;margin:7px 0 4px}
-.info{background:#f5f8fd;border-radius:10px;padding:11px;font-size:13px;color:#4a5a72}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin:7px 0 4px}
+.info{background:linear-gradient(135deg,#f8fafc,#eef2ff);border:1px solid #e0e7ff;border-radius:12px;padding:12px;font-size:13px;color:#334155}
+code{background:#e0e7ff;color:#3730a3;padding:1px 6px;border-radius:5px;font-size:.92em;font-weight:600}
+footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:14px 12px 6px;opacity:.85}
 
 @media(min-width:851px){
  .puzzle-col{display:flex;flex-direction:column}
- .import-panel{margin-bottom:0}
  .help-col{height:0;min-height:100%;display:flex;flex-direction:column}
- .help-panel{flex:1;min-height:0;margin-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+ .help-panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 }
 
-.modal-backdrop{position:fixed;inset:0;background:rgba(23,36,59,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+/* Stylish Open Puzzle Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.52);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:480px;box-shadow:0 16px 40px rgba(20,43,82,.22)}
-.modal h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
-.saved-list{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
-.saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
-.saved-item:hover{background:var(--soft);border-color:var(--blue)}
+.modal{
+ background:linear-gradient(160deg,#ffffff,#f5f3ff);
+ border:1px solid rgba(255,255,255,.9);
+ border-top:5px solid var(--indigo);
+ border-radius:20px;
+ padding:20px;
+ width:100%;
+ max-width:480px;
+ box-shadow:0 24px 55px rgba(30,27,75,.28);
+}
+.modal h3{margin:0;font-size:20px;color:#1e1b4b}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.saved-list{max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;margin:14px 0;padding-right:4px}
+.saved-item{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+ padding:11px 14px;border:1.5px solid #e0e7ff;border-radius:12px;
+ background:#ffffff;cursor:pointer;
+ transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;
+}
+.saved-item:hover{background:#eef2ff;border-color:#6366f1;transform:translateY(-1px);box-shadow:0 6px 14px rgba(79,70,229,.12)}
 .saved-meta{min-width:0;flex:1}
-.saved-name{font-weight:700;color:var(--ink);word-break:break-word}
-.saved-sub{font-size:12px;color:var(--muted);margin-top:2px}
-.saved-btns{display:flex;gap:6px;flex-shrink:0}
-.saved-btns button{padding:6px 10px;font-size:13px}
+.saved-name{font-weight:800;color:#1e1b4b;word-break:break-word}
+.saved-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:600}
+.saved-btns button{padding:7px 14px;font-size:13px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff}
+
 @media(max-width:850px){
  .layout{grid-template-columns:minmax(0,1fr)}
  main{margin-top:12px;padding:0 12px 28px}
- .panel{padding:13px}
+ .panel{padding:15px;border-radius:18px}
  #board{max-width:min(100%,570px)}
  .dual-scroll{max-height:380px}
 }
 @media(max-width:520px){
  body{font-size:14px}
  main{padding-inline:8px}
- .panel{border-radius:12px;padding:11px;margin-bottom:11px}
+ .panel{border-radius:15px;padding:12px}
  .controls{display:grid;grid-template-columns:1fr 1fr 1fr}
- .controls button{min-height:42px}
+ .controls button{min-height:42px;padding:8px 6px;font-size:13px}
  .toolbar{gap:6px}
  .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
  .digitbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
  .digitbar button{width:100%;height:42px;font-size:17px}
  .cell{font-size:clamp(16px,5.1vw,23px)}
  .cell .notes{font-size:clamp(9px,2.7vw,13px);font-weight:800}
- .tabs{gap:2px}
+ .tabs{gap:4px}
  .tabs button{flex:1;padding:9px 5px;font-size:12px}
- .rowline{align-items:flex-start}
- textarea{font-size:14px}
 }
 @media(hover:none){
- button{touch-action:manipulation}
- .cell{touch-action:manipulation}
+ button,.cell{touch-action:manipulation}
 }
 </style></head>
 <body>
 <main>
 <div class="layout">
 <section class="puzzle-col">
-<div class="panel">
+<div class="panel board-panel">
  <div class="board-header">
-  <h2>Sudoku board</h2>
+  <h2>Sudoku Studio</h2>
   <span class="timer-badge" id="timer">00:00</span>
  </div>
  <div class="controls">
@@ -158,13 +363,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div class="status" id="status">Select a digit first, then click a grid cell to enter it. Click the digit again to deselect.</div>
 </div>
-<div class="panel import-panel">
- <h2>Enter or paste a puzzle</h2>
- <p class="small">Enter 81 digits in row order. Use 0 or . for empty cells. You can also edit the grid directly.</p>
- <textarea id="puzzleText" placeholder="Example: 530070000600195000..."></textarea>
- <div class="toolbar" style="margin-top:8px"><button id="importBtn">Import puzzle</button><button id="copyBtn">Copy current grid</button></div>
-</div>
 </section>
+
 <section class="help-col">
 <div class="panel help-panel">
  <div class="tabs">
@@ -174,9 +374,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
  </div>
  <div class="tabpane active" id="solver">
   <div style="flex-shrink:0">
-   <h2>General solver & step trace</h2>
-   <p class="small" style="margin-top:0">The solver first applies standard logical techniques (naked singles and hidden singles), then uses backtracking only if needed. Its trace labels the method used.</p>
-   <div class="toolbar"><button id="hintBtn">Hint — next logical step</button><button id="traceBtn">Build full step trace</button><button id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Apply next step</button></div>
+   <h2>General solver &amp; step trace</h2>
+   <p class="small" style="margin-top:0">Applies standard logical techniques (naked singles and hidden singles) first, then uses backtracking only if needed. Every step labels the method used.</p>
+   <div class="toolbar"><button id="hintBtn">Hint</button><button id="traceBtn">Full trace</button><button id="solveBtn">Solve puzzle</button><button id="nextStepBtn" disabled>Next step</button></div>
    <div class="status" id="solverStatus">Choose Hint to reveal one justified move, or build a complete trace.</div>
   </div>
   <div class="trace" id="traceList"></div>
@@ -189,10 +389,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
    <div class="toolbar" style="margin-top:9px"><button id="runDualBtn">Run dual tracks</button><button id="autoPivotBtn">Find best pivot</button></div>
   </div>
   <div class="dual-scroll">
-   <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). The game tests each candidate independently, propagating only forced singles. Blue ○ and Orange □ are separate hypothetical tracks; they are not written onto the actual board.</div>
-   <div id="dualResult" class="status">Select a pivot and run the analysis. High-density pivots are preferred, as described in your guide.</div>
+   <div class="info">Choose a bivalue pivot (an empty cell with exactly two candidates). Each candidate is tested independently using forced singles only. Blue ○ and Orange □ are separate hypothetical tracks and are not written to the board.</div>
+   <div id="dualResult" class="status">Select a pivot and run the analysis. High-density pivots are preferred.</div>
    <div id="dualTracks"></div>
-   <div class="info" style="margin-top:12px"><b>Resolution rules from your guide</b><br>1. Convergence: both tracks prove the same digit in the same cell.<br>2. Contradiction: a track creates a duplicate or a cell with zero candidates; the other track is proven.<br>3. Mutual elimination: both tracks eliminate the same candidate from a shared cell.</div>
+   <div class="info" style="margin-top:12px"><b>Resolution rules</b><br>1. Convergence: both tracks prove the same digit in the same cell.<br>2. Contradiction: a track creates a duplicate or zero-candidate cell; the other track is proven.<br>3. Mutual elimination: both tracks eliminate the same candidate from a shared cell.</div>
   </div>
  </div>
  <div class="tabpane" id="howto">
@@ -200,33 +400,29 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
    <h2>Game features</h2>
    <ul>
     <li>Interactive 9×9 grid with keyboard and on-screen number entry.</li>
-    <li>Given-cell protection, matching digit/candidate highlighting, solution checking and pencil marks.</li>
-    <li>Read-only notepad puzzle library (<code>puzzles.txt</code>): users can browse and load puzzles from the file; only the owner edits <code>puzzles.txt</code> directly on the host.</li>
-    <li>Undo, erase, clear entries, puzzle import and copy.</li>
-    <li>Logical hints, full solving trace and one-click solution.</li>
-    <li>Dual-Coloring analysis with independent Blue and Orange assumptions, forced-single chains, contradiction detection and common-result comparison.</li>
+    <li>Given-cell protection, matching digit/candidate highlighting, solution checking, and pencil marks.</li>
+    <li>Curated read-only puzzle library loaded directly from <code>puzzles.txt</code> via <strong>Open Puzzle</strong>.</li>
+    <li>Undo, erase, clear entries, and one-click Auto Pencil candidates.</li>
+    <li>Logical hints, full solving trace, and instant puzzle solution.</li>
+    <li>Dual-Coloring analysis with independent Blue and Orange tracks, forced-single chains, and contradiction detection.</li>
    </ul>
    <div class="info"><b>Notepad file format:</b> Each line in <code>puzzles.txt</code> uses <code>Puzzle Name | 81-digit string</code>. Lines starting with <code>#</code> are ignored.</div>
-   <p class="small">Note: the dual-track engine deliberately limits chain propagation to forced naked/hidden singles, matching the guide’s “Forced Singles Only” instruction.</p>
   </div>
  </div>
 </div>
 </section>
-</div><footer>Sudoku Studio · Read-only puzzle library powered by puzzles.txt</footer>
+</div>
+<footer>Sudoku Studio · Play, Learn &amp; Solve</footer>
 </main>
 
 <!-- Open Puzzle Modal (Read-only) -->
 <div class="modal-backdrop" id="openModal" role="dialog" aria-modal="true" aria-labelledby="openModalTitle">
  <div class="modal">
   <div class="rowline">
-   <h3 id="openModalTitle" style="margin:0">Open Puzzle</h3>
-   <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button type="button" id="loadLocalFileBtn" style="padding:5px 9px;font-size:12px">Load local .txt</button>
-    <button type="button" id="refreshSavedBtn" style="padding:5px 9px;font-size:12px">Refresh</button>
-   </div>
+   <h3 id="openModalTitle">Open Puzzle</h3>
+   <button type="button" id="refreshSavedBtn" style="padding:6px 11px;font-size:12.5px">Refresh</button>
   </div>
-  <input type="file" id="localFileInput" accept=".txt,text/plain" style="display:none">
-  <p class="small" style="margin:6px 0 0">Select any puzzle from <code>puzzles.txt</code> to load it into the grid (read-only).</p>
+  <p class="small" style="margin:6px 0 0">Select any puzzle from <code>puzzles.txt</code> to load it into the grid.</p>
   <div class="saved-list" id="savedPuzzleList"></div>
   <div class="modal-actions">
    <button type="button" id="closeOpenBtn">Close</button>
@@ -239,9 +435,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 // ============================================================================
 // READ-ONLY NOTEPAD REPOSITORY CONFIGURATION
 // - PUZZLE_FILE_URL: Path or raw URL to your hosted puzzles.txt file
-//   (e.g., "puzzles.txt" or "https://raw.githubusercontent.com/user/repo/main/puzzles.txt")
-// - To add or remove puzzles, edit puzzles.txt directly in Notepad and re-upload
-//   or commit it to your host. No PIN or write controls exist on this page.
 // ============================================================================
 const PUZZLE_FILE_URL = "puzzles.txt";
 
@@ -297,12 +490,8 @@ async function fetchPuzzlesFromFile(){
  return loadedPuzzles;
 }
 
-function closeModals(){
- $("openModal").classList.remove("open");
-}
-function isModalOpen(){
- return $("openModal").classList.contains("open");
-}
+function closeModals(){$("openModal").classList.remove("open")}
+function isModalOpen(){return $("openModal").classList.contains("open")}
 
 function updateDigitButtons(){
  document.querySelectorAll("#digits button").forEach((btn,idx)=>{
@@ -423,15 +612,13 @@ function load(str,statusMsg="Puzzle loaded. Select a digit first, then click a g
  undoStack=[];
  wrongCells.clear();
  render();
- $("puzzleText").value=str;
  setStatus(statusMsg);
  timerSeconds=0;
  updateTimer();
 }
 
-// Empty grid button
 $("emptyBtn").onclick=()=>{
- load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
+ load("0".repeat(81),"Empty grid ready. Click Open Puzzle to load a puzzle from puzzles.txt.");
 };
 
 function drawSavedList(){
@@ -488,24 +675,9 @@ async function renderSavedList(){
   drawSavedList();
  }catch(err){
   console.error("Error loading puzzles.txt:",err);
-  container.innerHTML=`<div class="status bad" style="margin:0">Could not auto-load <code>${PUZZLE_FILE_URL}</code> (${err?.message||"fetch blocked"}). Click <strong>Load local .txt</strong> above to pick the file directly, or serve this page over HTTP/HTTPS.</div>`;
-  if(loadedPuzzles.length)drawSavedList();
+  container.innerHTML=`<div class="status bad" style="margin:0">Could not load <code>${PUZZLE_FILE_URL}</code> (${err?.message||"fetch error"}). Make sure <code>puzzles.txt</code> is hosted next to this page over HTTP/HTTPS.</div>`;
  }
 }
-
-$("loadLocalFileBtn").onclick=()=>$("localFileInput").click();
-$("localFileInput").addEventListener("change",e=>{
- const file=e.target.files?.[0];
- if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{
-  loadedPuzzles=parsePuzzleTxt(String(reader.result||""));
-  drawSavedList();
-  setStatus(`Loaded ${loadedPuzzles.length} puzzle(s) from ${file.name}.`,"good");
- };
- reader.readAsText(file);
- e.target.value="";
-});
 
 $("openPuzzleBtn").onclick=()=>{
  $("openModal").classList.add("open");
@@ -592,20 +764,7 @@ $("checkBtn").onclick=()=>{
   setStatus(`Valid single-solution Sudoku! All ${enteredCount} entered digit${enteredCount===1?"":"s"} match the solution (${grid.filter(Boolean).length}/81 filled).`,"good");
  }
 };
-$("importBtn").onclick=()=>{
- let s=$("puzzleText").value.replace(/[^0-9.]/g,"").replace(/\./g,"0");
- if(s.length!==81){
-  setStatus(`Please provide exactly 81 characters; found ${s.length}.`,"bad");
-  return;
- }
- load(s);
- if(!valid(grid)){
-  setStatus("Imported, but the starting puzzle contains duplicate digits.","bad");
- }else{
-  setStatus("Puzzle imported. Press Check board to verify validity and unique solution.");
- }
-};
-$("copyBtn").onclick=()=>{let s=grid.map(x=>x||0).join("");navigator.clipboard?.writeText(s).then(()=>setStatus("Current grid copied to clipboard."),()=>setStatus(s))};
+
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&isModalOpen()){
   closeModals();
@@ -748,6 +907,6 @@ $("runDualBtn").onclick=()=>{
  [...bSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-blue")});
  [...oSet].forEach(i=>{if(!grid[i])document.querySelectorAll(".cell")[i].classList.add("track-orange")});
 };
-load("0".repeat(81),"Empty grid ready. Enter digits directly, import a puzzle, or click Open Puzzle.");
+load("0".repeat(81),"Empty grid ready. Click Open Puzzle to load a puzzle from puzzles.txt.");
 })();
 </script></body></html>
