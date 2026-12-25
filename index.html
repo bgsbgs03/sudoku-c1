@@ -258,9 +258,9 @@ select{
 
 .dual-top{flex-shrink:0}
 .dual-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px;margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px}
-.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar,.saved-list::-webkit-scrollbar{width:7px}
-.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track,.saved-list::-webkit-scrollbar-track{background:#eef2ff;border-radius:6px}
-.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb,.saved-list::-webkit-scrollbar-thumb{background:#a5b4fc;border-radius:6px}
+.dual-scroll::-webkit-scrollbar,.trace::-webkit-scrollbar,.howto-scroll::-webkit-scrollbar{width:7px}
+.dual-scroll::-webkit-scrollbar-track,.trace::-webkit-scrollbar-track,.howto-scroll::-webkit-scrollbar-track{background:#eef2ff;border-radius:6px}
+.dual-scroll::-webkit-scrollbar-thumb,.trace::-webkit-scrollbar-thumb,.howto-scroll::-webkit-scrollbar-thumb{background:#a5b4fc;border-radius:6px}
 .howto-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 .howto-scroll ul{padding-left:20px;line-height:1.65;color:#334155}
 .howto-scroll li{margin-bottom:6px}
@@ -283,7 +283,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  .help-panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 }
 
-/* Stylish Open Puzzle Modal */
+/* Stylish Open Puzzle Modal with Pagination */
 .modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.52);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
 .modal{
@@ -298,7 +298,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 }
 .modal h3{margin:0;font-size:20px;color:#1e1b4b}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.saved-list{max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;margin:14px 0;padding-right:4px}
+.saved-list{display:flex;flex-direction:column;gap:9px;margin:14px 0}
 .saved-item{
  display:flex;justify-content:space-between;align-items:center;gap:10px;
  padding:11px 14px;border:1.5px solid #e0e7ff;border-radius:12px;
@@ -310,6 +310,37 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 .saved-name{font-weight:800;color:#1e1b4b;word-break:break-word}
 .saved-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:600}
 .saved-btns button{padding:7px 14px;font-size:13px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff}
+
+/* Pagination Bar */
+.puzzle-pager{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:14px;
+ margin:10px 0 4px;
+}
+.puzzle-pager.hidden{display:none}
+.pager-arrow{
+ width:40px;
+ height:36px;
+ padding:0;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ font-size:18px;
+ font-weight:800;
+ border-radius:10px;
+ background:linear-gradient(135deg,#e0e7ff,#ede9fe);
+ color:#3730a3;
+ border:1.5px solid #c7d2fe;
+}
+.pager-info{
+ font-size:13px;
+ font-weight:700;
+ color:var(--muted);
+ min-width:86px;
+ text-align:center;
+}
 
 @media(max-width:850px){
  .layout{grid-template-columns:minmax(0,1fr)}
@@ -413,7 +444,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 <footer>Sudoku Studio · Play, Learn &amp; Solve</footer>
 </main>
 
-<!-- Open Puzzle Modal (Read-only) -->
+<!-- Open Puzzle Modal (Read-only, 3 puzzles per page) -->
 <div class="modal-backdrop" id="openModal" role="dialog" aria-modal="true" aria-labelledby="openModalTitle">
  <div class="modal">
   <div class="rowline">
@@ -422,6 +453,11 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
   </div>
   <p class="small" style="margin:6px 0 0">Select any puzzle from <code>puzzles.txt</code> to load it into the grid.</p>
   <div class="saved-list" id="savedPuzzleList"></div>
+  <div class="puzzle-pager hidden" id="puzzlePager">
+   <button type="button" class="pager-arrow" id="prevPageBtn" aria-label="Previous puzzles">&#8592;</button>
+   <span class="pager-info" id="pagerInfo">1 / 1</span>
+   <button type="button" class="pager-arrow" id="nextPageBtn" aria-label="Next puzzles">&#8594;</button>
+  </div>
   <div class="modal-actions">
    <button type="button" id="closeOpenBtn">Close</button>
   </div>
@@ -435,8 +471,10 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 // - PUZZLE_FILE_URL: Path or raw URL to your hosted puzzles.txt file
 // ============================================================================
 const PUZZLE_FILE_URL = "puzzles.txt";
+const PUZZLES_PER_PAGE = 3;
 
 let loadedPuzzles = [];
+let currentPuzzlePage = 0;
 
 let grid=Array(81).fill(0),givens=Array(81).fill(false),notes=Array.from({length:81},()=>new Set()),selected=-1,notesMode=false,undoStack=[],traceSteps=[],traceIndex=0,timerSeconds=0,timerInterval=null,wrongCells=new Set();
 let currentDigit=0;window.currentDigit=0;
@@ -621,15 +659,25 @@ $("emptyBtn").onclick=()=>{
 
 function drawSavedList(){
  const container=$("savedPuzzleList");
+ const pager=$("puzzlePager");
  container.innerHTML="";
  if(!loadedPuzzles.length){
   const empty=document.createElement("div");
   empty.className="info";
   empty.textContent="No valid 81-digit puzzles found in puzzles.txt.";
   container.append(empty);
+  pager.classList.add("hidden");
   return;
  }
- loadedPuzzles.forEach(item=>{
+
+ const totalPages=Math.ceil(loadedPuzzles.length/PUZZLES_PER_PAGE);
+ if(currentPuzzlePage>=totalPages)currentPuzzlePage=totalPages-1;
+ if(currentPuzzlePage<0)currentPuzzlePage=0;
+
+ const start=currentPuzzlePage*PUZZLES_PER_PAGE;
+ const pageItems=loadedPuzzles.slice(start,start+PUZZLES_PER_PAGE);
+
+ pageItems.forEach(item=>{
   const row=document.createElement("div");
   row.className="saved-item";
   const clueCount=item.puzzleStr.replace(/0/g,"").length;
@@ -663,19 +711,44 @@ function drawSavedList(){
   };
   container.append(row);
  });
+
+ if(totalPages>1){
+  pager.classList.remove("hidden");
+  $("pagerInfo").textContent=`${currentPuzzlePage+1} / ${totalPages}`;
+  $("prevPageBtn").disabled=currentPuzzlePage===0;
+  $("nextPageBtn").disabled=currentPuzzlePage>=totalPages-1;
+ }else{
+  pager.classList.add("hidden");
+ }
 }
 
 async function renderSavedList(){
  const container=$("savedPuzzleList");
+ $("puzzlePager").classList.add("hidden");
  container.innerHTML='<div class="info">Loading puzzles from puzzles.txt…</div>';
  try{
   await fetchPuzzlesFromFile();
+  currentPuzzlePage=0;
   drawSavedList();
  }catch(err){
   console.error("Error loading puzzles.txt:",err);
   container.innerHTML=`<div class="status bad" style="margin:0">Could not load <code>${PUZZLE_FILE_URL}</code> (${err?.message||"fetch error"}). Make sure <code>puzzles.txt</code> is hosted next to this page over HTTP/HTTPS.</div>`;
  }
 }
+
+$("prevPageBtn").onclick=()=>{
+ if(currentPuzzlePage>0){
+  currentPuzzlePage--;
+  drawSavedList();
+ }
+};
+$("nextPageBtn").onclick=()=>{
+ const totalPages=Math.ceil(loadedPuzzles.length/PUZZLES_PER_PAGE);
+ if(currentPuzzlePage<totalPages-1){
+  currentPuzzlePage++;
+  drawSavedList();
+ }
+};
 
 $("openPuzzleBtn").onclick=()=>{
  $("openModal").classList.add("open");
