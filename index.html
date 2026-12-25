@@ -193,16 +193,16 @@ select{
 .cell.track-blue{background:#dbeafe!important;color:#1d4ed8}
 .cell.track-orange{background:#ffedd5!important;color:#c2410c}
 
-/* Clean, spacious pencil marks */
+/* High-contrast black pencil marks */
 .cell .notes{
  position:absolute;
- inset:4px;
+ inset:3px;
  display:grid;
  grid-template-columns:repeat(3,1fr);
  grid-template-rows:repeat(3,1fr);
- font-size:clamp(8.5px,1.25vw,12px);
- font-weight:500;
- color:#64748b;
+ font-size:clamp(8.5px,1.3vw,12px);
+ font-weight:600;
+ color:#000000;
  line-height:1;
  pointer-events:none;
 }
@@ -410,7 +410,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  .board-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
  .tabs button{padding:8px 5px;font-size:12px}
- .cell .notes{inset:2px;font-size:clamp(8px,2.2vw,10.5px)}
+ .cell .notes{inset:2px;font-size:clamp(8.5px,2.3vw,10.5px);font-weight:700;color:#000000}
  .modal{padding:16px;border-radius:16px}
 }
 
@@ -424,7 +424,7 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  .board-actions button{padding:8px 6px;font-size:12.5px;min-height:38px}
  #board{border-width:2px;border-radius:10px}
  .cell{font-size:clamp(14px,4.8vw,20px)}
- .cell .notes{font-size:clamp(7.5px,2.1vw,9.5px);inset:1px}
+ .cell .notes{inset:1px;font-size:clamp(7.5px,2.2vw,9.5px);font-weight:700;color:#000000}
  .saved-item{padding:9px 10px}
 }
 
