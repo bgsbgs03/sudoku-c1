@@ -72,12 +72,12 @@ button{
  color:var(--btn-ink);
  cursor:pointer;
  font-weight:600;
- transition:transform .12s ease,box-shadow .15s ease,filter .15s ease,background .15s ease;
+ transition:transform .14s ease,box-shadow .18s ease,filter .15s ease,background .18s ease,color .18s ease,border-color .18s ease;
  box-shadow:0 2px 5px rgba(30,27,75,.06);
 }
 button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.98);box-shadow:0 6px 14px rgba(49,46,129,.14)}
 button:active:not(:disabled){transform:translateY(0)}
-button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
 select{
  border:1.5px solid #cbd5e1;
  border-radius:10px;
@@ -344,7 +344,54 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  box-shadow:0 24px 55px rgba(30,27,75,.28);
 }
 .modal h3{margin:0;font-size:20px;color:#1e1b4b}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-shrink:0}
+.modal-actions{
+ display:flex;
+ justify-content:center;
+ gap:10px;
+ margin-top:14px;
+ padding-top:12px;
+ border-top:1px solid #e2e8f0;
+ flex-shrink:0;
+}
+#refreshSavedBtn{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:7px 13px;
+ font-size:12.5px;
+ border-radius:999px;
+ background:linear-gradient(135deg,#e0e7ff,#ede9fe);
+ color:#3730a3;
+ border:1px solid #c7d2fe;
+}
+#refreshSavedBtn:hover{background:linear-gradient(135deg,#c7d2fe,#ddd6fe)}
+#closeOpenBtn{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ min-width:128px;
+ padding:10px 22px;
+ border-radius:999px;
+ font-size:14px;
+ font-weight:700;
+ letter-spacing:.01em;
+ background:linear-gradient(135deg,#fff1f2,#ffe4e6);
+ color:#be123c;
+ border:1.5px solid #fda4af;
+ box-shadow:0 4px 12px rgba(225,29,72,.12), inset 0 1px 0 rgba(255,255,255,.85);
+}
+#closeOpenBtn:hover{
+ background:linear-gradient(135deg,#f43f5e,#e11d48);
+ color:#ffffff;
+ border-color:#e11d48;
+ box-shadow:0 8px 20px rgba(225,29,72,.32);
+ transform:translateY(-1px);
+}
+#closeOpenBtn:active{transform:translateY(0) scale(.98)}
+#closeOpenBtn svg{width:16px;height:16px;stroke-width:2.5;transition:transform .2s ease}
+#closeOpenBtn:hover svg{transform:rotate(90deg)}
+
 .saved-list{display:flex;flex-direction:column;gap:9px;margin:14px 0;overflow-y:auto;min-height:0;padding-right:2px}
 .saved-item{
  display:flex;justify-content:space-between;align-items:center;gap:10px;
@@ -357,38 +404,62 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
 .saved-name{font-weight:700;color:#1e1b4b;word-break:break-word}
 .saved-sub{font-size:12px;color:#64748b;margin-top:2px;font-weight:500}
 .saved-btns{flex-shrink:0}
-.saved-btns button{padding:7px 14px;font-size:13px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff}
+.saved-btns button{padding:7px 14px;font-size:13px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#ffffff}
 
-/* Pagination Bar */
+/* Redesigned Awesome Pagination Arrows */
 .puzzle-pager{
  display:flex;
  align-items:center;
  justify-content:center;
- gap:14px;
- margin:8px 0 4px;
+ gap:16px;
+ margin:6px 0 2px;
  flex-shrink:0;
 }
 .puzzle-pager.hidden{display:none}
 .pager-arrow{
- width:40px;
- height:36px;
+ width:44px;
+ height:44px;
  padding:0;
  display:inline-flex;
  align-items:center;
  justify-content:center;
- font-size:18px;
- font-weight:700;
- border-radius:10px;
- background:linear-gradient(135deg,#e0e7ff,#ede9fe);
- color:#3730a3;
- border:1.5px solid #c7d2fe;
+ border-radius:999px;
+ background:linear-gradient(135deg,#4f46e5,#7c3aed);
+ color:#ffffff;
+ border:1.5px solid rgba(255,255,255,.35);
+ box-shadow:0 6px 16px rgba(79,70,229,.30), inset 0 1px 1px rgba(255,255,255,.35);
+ transition:transform .16s ease,box-shadow .18s ease,filter .15s ease,background .18s ease;
+}
+.pager-arrow svg{width:20px;height:20px;stroke-width:2.6;transition:transform .16s ease}
+.pager-arrow:hover:not(:disabled){
+ transform:translateY(-2px) scale(1.06);
+ box-shadow:0 10px 22px rgba(79,70,229,.42), inset 0 1px 1px rgba(255,255,255,.45);
+ filter:brightness(1.06);
+}
+#prevPageBtn:hover:not(:disabled) svg{transform:translateX(-2px)}
+#nextPageBtn:hover:not(:disabled) svg{transform:translateX(2px)}
+.pager-arrow:active:not(:disabled){transform:translateY(0) scale(.96)}
+.pager-arrow:disabled{
+ background:linear-gradient(135deg,#e2e8f0,#cbd5e1);
+ color:#94a3b8;
+ border-color:#e2e8f0;
+ box-shadow:none;
+ opacity:.75;
+ cursor:not-allowed;
+ transform:none;
 }
 .pager-info{
  font-size:13px;
- font-weight:600;
- color:var(--muted);
- min-width:86px;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+ color:#3730a3;
+ background:linear-gradient(135deg,#eef2ff,#f5f3ff);
+ border:1.5px solid #c7d2fe;
+ padding:6px 16px;
+ border-radius:999px;
+ min-width:74px;
  text-align:center;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
 }
 
 /* Tablets & Small Laptops */
@@ -411,7 +482,10 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 9px;font-size:13px}
  .tabs button{padding:8px 5px;font-size:12px}
  .cell .notes{inset:2px;font-size:clamp(8.5px,2.3vw,10.5px);font-weight:700;color:#000000}
- .modal{padding:16px;border-radius:16px}
+ .modal{padding:16px;border-radius:18px}
+ .pager-arrow{width:40px;height:40px}
+ .pager-arrow svg{width:18px;height:18px}
+ #closeOpenBtn{width:100%}
 }
 
 /* Ultra-narrow Phones (320px–390px) */
@@ -426,6 +500,9 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  .cell{font-size:clamp(14px,4.8vw,20px)}
  .cell .notes{inset:1px;font-size:clamp(7.5px,2.2vw,9.5px);font-weight:700;color:#000000}
  .saved-item{padding:9px 10px}
+ .puzzle-pager{gap:10px}
+ .pager-arrow{width:38px;height:38px}
+ .pager-info{padding:5px 12px;font-size:12px}
 }
 
 @media(hover:none){
@@ -513,17 +590,24 @@ footer{text-align:center;color:#4f46e5;font-weight:600;font-size:12.5px;padding:
  <div class="modal">
   <div class="rowline">
    <h3 id="openModalTitle">Open Puzzle</h3>
-   <button type="button" id="refreshSavedBtn" style="padding:6px 11px;font-size:12.5px">Refresh</button>
+   <button type="button" id="refreshSavedBtn" aria-label="Refresh puzzle list">Refresh</button>
   </div>
   <p class="small" style="margin:6px 0 0">Select any puzzle from <code>puzzles.txt</code> to load it into the grid.</p>
   <div class="saved-list" id="savedPuzzleList"></div>
   <div class="puzzle-pager hidden" id="puzzlePager">
-   <button type="button" class="pager-arrow" id="prevPageBtn" aria-label="Previous puzzles">&#8592;</button>
+   <button type="button" class="pager-arrow" id="prevPageBtn" aria-label="Previous puzzles">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+   </button>
    <span class="pager-info" id="pagerInfo">1 / 1</span>
-   <button type="button" class="pager-arrow" id="nextPageBtn" aria-label="Next puzzles">&#8594;</button>
+   <button type="button" class="pager-arrow" id="nextPageBtn" aria-label="Next puzzles">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+   </button>
   </div>
   <div class="modal-actions">
-   <button type="button" id="closeOpenBtn">Close</button>
+   <button type="button" id="closeOpenBtn" aria-label="Close modal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    <span>Close</span>
+   </button>
   </div>
  </div>
 </div>
